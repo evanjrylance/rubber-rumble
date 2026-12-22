@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b41ad76ec0414172bcc538f8d9b4dae, type: 3}
+  m_Name: StaggeredProfile
+  m_EditorClassIdentifier: Brawler.Runtime::Brawler.MuscleProfileSO
+  Kind: 3
+  Muscles:
+  - Bone: 0
+    PositionSpring: 0
+    PositionDamper: 0
+    MaximumForce: 0
+  - Bone: 1
+    PositionSpring: 540
+    PositionDamper: 41.626915
+    MaximumForce: 180
+  - Bone: 2
+    PositionSpring: 330
+    PositionDamper: 21.908903
+    MaximumForce: 120.00001
+  - Bone: 3
+    PositionSpring: 64
+    PositionDamper: 2.719559
+    MaximumForce: 24
+  - Bone: 4
+    PositionSpring: 80
+    PositionDamper: 3.3941126
+    MaximumForce: 35
+  - Bone: 5
+    PositionSpring: 16
+    PositionDamper: 0.70710677
+    MaximumForce: 10
+  - Bone: 6
+    PositionSpring: 80
+    PositionDamper: 3.3941126
+    MaximumForce: 35
+  - Bone: 7
+    PositionSpring: 16
+    PositionDamper: 0.70710677
+    MaximumForce: 10
+  - Bone: 8
+    PositionSpring: 115.5
+    PositionDamper: 6.211884
+    MaximumForce: 63
+  - Bone: 9
+    PositionSpring: 15.75
+    PositionDamper: 0.8282512
+    MaximumForce: 14
+  - Bone: 10
+    PositionSpring: 115.5
+    PositionDamper: 6.211884
+    MaximumForce: 63
+  - Bone: 11
+    PositionSpring: 15.75
+    PositionDamper: 0.8282512
+    MaximumForce: 14
+  UprightTorqueMultiplier: 0.12
+  ForwardLeanDegrees: 0
+  HoverMultiplier: 0.8
+  MoveForceMultiplier: 0.4
+  RampSeconds: 0.05

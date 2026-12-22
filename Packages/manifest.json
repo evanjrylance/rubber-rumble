@@ -2,6 +2,7 @@
   "dependencies": {
     "com.unity.cinemachine": "6.7.0",
     "com.unity.inputsystem": "6.7.0",
+    "com.unity.pipeline": "1.2.0",
     "com.unity.probuilder": "6.1.4",
     "com.unity.render-pipelines.universal": "17.7.0",
     "com.unity.test-framework": "1.9.0",
@@ -10,9 +11,14 @@
     "com.unity.modules.imageconversion": "1.0.0",
     "com.unity.modules.imgui": "1.0.0",
     "com.unity.modules.jsonserialize": "1.0.0",
+    "com.unity.modules.localizationruntime": "1.0.0",
     "com.unity.modules.physics": "1.0.0",
+    "com.unity.modules.physicscore2d": "1.0.0",
+    "com.unity.modules.smartstrings": "1.0.0",
+    "com.unity.modules.spritemask": "1.0.0",
+    "com.unity.modules.tetgen": "1.0.0",
+    "com.unity.modules.timelinefoundation": "1.0.0",
     "com.unity.modules.ui": "1.0.0",
-    "com.unity.modules.uielements": "1.0.0",
-    "com.unity.pipeline": "1.2.0"
+    "com.unity.modules.uielements": "1.0.0"
   }
 }
