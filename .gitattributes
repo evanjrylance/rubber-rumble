@@ -1,0 +1,8 @@
+*.cs text diff=csharp
+*.unity text merge=unityyamlmerge
+*.prefab text merge=unityyamlmerge
+*.asset text
+*.meta text
+*.fbx binary
+*.blend binary
+*.png binary

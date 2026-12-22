@@ -1,0 +1,17 @@
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/TestResults/
+*.csproj
+*.sln
+*.slnx
+*.blend1
+.DS_Store
+.vs/
+.vscode/
+.idea/
+__pycache__/

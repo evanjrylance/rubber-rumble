@@ -1,0 +1,7 @@
+{
+  "name": "Brawler.Editor",
+  "rootNamespace": "Brawler.EditorTools",
+  "references": ["Brawler.Runtime", "Unity.InputSystem", "Unity.Cinemachine", "Unity.TextMeshPro", "UnityEngine.UI", "Unity.ProBuilder", "Unity.ProBuilder.Editor", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Universal.Editor"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}
