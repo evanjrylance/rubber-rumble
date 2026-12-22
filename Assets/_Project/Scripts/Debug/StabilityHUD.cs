@@ -23,7 +23,7 @@ namespace Brawler
 
         void OnEnable()
         {
-            if (fighter == null) fighter = FindFirstObjectByType<ActiveRagdollController>();
+            if (fighter == null) fighter = FindAnyObjectByType<ActiveRagdollController>();
             if (canvas == null) Build();
             canvas.SetActive(true);
         }

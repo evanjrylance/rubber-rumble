@@ -55,6 +55,8 @@ namespace Brawler
         // The body is symmetric, so limbs are described once for the +X side and sampled with |x|.
         static readonly Vector3 Shoulder, Elbow, Hip, Knee, HeadJoint;
         static readonly Shape[] Torso, Arm, Leg;
+        const int CombShapes = 3; // the last entries of Torso
+        static bool withComb = true;
         static readonly Ring ArmCuff, LegCuff;
         static readonly BoneLine[] Lines = new BoneLine[Bones.Count];
 
@@ -164,24 +166,24 @@ namespace Brawler
             return MathF.Sqrt(radial * radial + along * along) - r.Minor;
         }
 
-        static float Chain(Shape[] shapes, float x, float y, float z)
+        static float Chain(Shape[] shapes, int count, float x, float y, float z)
         {
             float d = Distance(shapes[0], x, y, z);
-            for (int i = 1; i < shapes.Length; i++) d = Union(d, Distance(shapes[i], x, y, z), shapes[i].Blend);
+            for (int i = 1; i < count; i++) d = Union(d, Distance(shapes[i], x, y, z), shapes[i].Blend);
             return d;
         }
 
         /// <summary>Signed distance to the arms-out body, relative to the fighter root.</summary>
         static float Body(float x, float y, float z)
         {
-            float d = Chain(Torso, x, y, z);
+            float d = Chain(Torso, withComb ? Torso.Length : Torso.Length - CombShapes, x, y, z);
             float ax = Math.Abs(x);
-            if (ax > 0.15f) d = Union(d, Union(Chain(Arm, ax, y, z), Distance(ArmCuff, ax, y, z), 0.022f), 0.07f);
+            if (ax > 0.15f) d = Union(d, Union(Chain(Arm, Arm.Length, ax, y, z), Distance(ArmCuff, ax, y, z), 0.022f), 0.07f);
             if (y < 0.75f)
             {
                 // The blend fades down the leg so the inner thighs stay separate.
                 float k = Mathf.Lerp(0.012f, 0.06f, (y - 0.30f) / 0.14f);
-                d = Union(d, Union(Chain(Leg, ax, y, z), Distance(LegCuff, ax, y, z), 0.022f), k);
+                d = Union(d, Union(Chain(Leg, Leg.Length, ax, y, z), Distance(LegCuff, ax, y, z), 0.022f), k);
             }
             return d;
         }
@@ -196,9 +198,18 @@ namespace Brawler
 
         // ---------------------------------------------------------------- Body
 
-        static MeshData bodyData;
+        static readonly MeshData[] bodyData = new MeshData[2]; // [0] with comb, [1] without
 
-        public static MeshData GetBodyData() => bodyData ??= BuildBody();
+        /// <param name="comb">False leaves the three-lobed comb off, for characters with a hat or hair.</param>
+        public static MeshData GetBodyData(bool comb = true)
+        {
+            ref MeshData data = ref bodyData[comb ? 0 : 1];
+            if (data != null) return data;
+            withComb = comb;
+            data = BuildBody();
+            withComb = true;
+            return data;
+        }
 
         static MeshData BuildBody()
         {
@@ -324,6 +335,7 @@ namespace Brawler
             {
                 // The border drops towards the back to follow the skull.
                 direction = Vector3.up;
+                if (!withComb) return -1f;
                 return p.y - HeadJoint.y - 0.396f + Math.Max(0f, -0.02f - p.z) * 0.20f;
             }
             direction = Vector3.down;
@@ -592,15 +604,16 @@ namespace Brawler
 
         // ---------------------------------------------------------------- Unity meshes
 
-        static Mesh bodyMesh;
+        static readonly Mesh[] bodyMeshes = new Mesh[2]; // [0] with comb, [1] without
         static readonly Mesh[] eyeMeshes = new Mesh[3];
 
         /// <summary>Shared body mesh, generated on first use. Bones are in BoneId order.</summary>
-        public static Mesh GetBodyMesh()
+        public static Mesh GetBodyMesh(bool comb = true)
         {
+            Mesh bodyMesh = bodyMeshes[comb ? 0 : 1];
             if (bodyMesh != null) return bodyMesh;
-            MeshData data = GetBodyData();
-            bodyMesh = ToMesh(data, "FighterBody");
+            MeshData data = GetBodyData(comb);
+            bodyMesh = ToMesh(data, comb ? "FighterBody" : "FighterBodyPlain");
             bodyMesh.tangents = data.Tangents;
             bodyMesh.uv = data.Uvs;
             bodyMesh.boneWeights = data.Weights;
@@ -609,6 +622,7 @@ namespace Brawler
             foreach (BoneId bone in Bones.All)
                 bindPoses[(int)bone] = Matrix4x4.Translate(-FighterRigDefinition.RestPosition(bone));
             bodyMesh.bindposes = bindPoses;
+            bodyMeshes[comb ? 0 : 1] = bodyMesh;
             return bodyMesh;
         }
 

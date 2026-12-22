@@ -1,15 +1,12 @@
 using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.UI;
-using UnityEngine.UI;
 
 namespace Brawler
 {
     /// <summary>
-    /// Sandbox keys and on-screen buttons: [K] knock down, [R] get up, [F] shove, [P] next muscle profile,
-    /// [T] run the 60 s Phase 0 sign-off on the live fighter. Start it in the empty middle of the arena:
+    /// Sandbox keys and on-screen buttons: [F6] knock down, [F7] get up, [F5] shove, [F8] next muscle profile,
+    /// [F9] run the 60 s Phase 0 sign-off on the live fighter. Start it in the empty middle of the arena:
     /// it walks up to 9 m along the fighter's facing direction.
     /// </summary>
     [DefaultExecutionOrder(100)] // the sign-off measures after the fighter's own step
@@ -40,8 +37,8 @@ namespace Brawler
 
         void OnEnable()
         {
-            if (fighter == null) fighter = FindFirstObjectByType<ActiveRagdollController>();
-            if (reader == null) reader = FindFirstObjectByType<FighterInputReader>();
+            if (fighter == null) fighter = FindAnyObjectByType<ActiveRagdollController>();
+            if (reader == null) reader = FindAnyObjectByType<FighterInputReader>();
             if (actions == null && reader != null) actions = reader.actions;
 
             InputActionMap map = actions != null ? actions.FindActionMap(MapName) : null;
@@ -189,58 +186,11 @@ namespace Brawler
 
         void BuildButtons()
         {
-            canvas = new GameObject("SandboxTesterCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            canvas.transform.SetParent(transform, false);
-            canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            var scaler = canvas.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
-
-            if (FindFirstObjectByType<EventSystem>() == null)
-                new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
-
-            const float width = 230f, height = 72f, gap = 12f, margin = 24f;
-            string[] labels = { "[K] Knockdown", "[R] Get up", "[F] Shove", "[P] Profile", "[T] Sign-off" };
+            RectTransform root = DebugUI.Canvas("SandboxTesterCanvas", transform);
+            canvas = root.gameObject;
+            string[] labels = { "[F6] Knockdown", "[F7] Get up", "[F5] Shove", "[F8] Profile", "[F9] Sign-off" };
             UnityEngine.Events.UnityAction[] handlers = { Knockdown, GetUp, Shove, CycleProfile, ToggleSignOff };
-            for (int i = 0; i < labels.Length; i++)
-            {
-                var button = new GameObject(labels[i], typeof(RectTransform), typeof(Image), typeof(Button));
-                Place(button, new Vector2(margin + i * (width + gap), margin), new Vector2(width, height));
-                button.GetComponent<Image>().color = new Color(0.12f, 0.13f, 0.2f, 0.8f);
-                button.GetComponent<Button>().onClick.AddListener(handlers[i]);
-                // Unselectable, or the gamepad jump button would press the last clicked button again.
-                button.GetComponent<Button>().navigation = new Navigation { mode = Navigation.Mode.None };
-
-                TMP_Text label = AddText(button.transform, labels[i], 28f, TextAlignmentOptions.Center);
-                label.rectTransform.anchorMin = Vector2.zero;
-                label.rectTransform.anchorMax = Vector2.one;
-                label.rectTransform.offsetMin = label.rectTransform.offsetMax = Vector2.zero;
-            }
-
-            status = AddText(canvas.transform, "", 30f, TextAlignmentOptions.BottomLeft);
-            Place(status.gameObject, new Vector2(margin, margin + height + gap), new Vector2(1400f, 120f));
-        }
-
-        /// <summary>Position and size measured from the bottom left corner of the screen.</summary>
-        void Place(GameObject go, Vector2 position, Vector2 size)
-        {
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(canvas.transform, false);
-            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
-            rect.anchoredPosition = position;
-            rect.sizeDelta = size;
-        }
-
-        static TMP_Text AddText(Transform parent, string text, float size, TextAlignmentOptions alignment)
-        {
-            var label = new GameObject("Text", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
-            label.transform.SetParent(parent, false);
-            label.text = text;
-            label.fontSize = size;
-            label.alignment = alignment;
-            label.raycastTarget = false;
-            return label;
+            status = DebugUI.ButtonBar(root, labels, handlers);
         }
     }
 }

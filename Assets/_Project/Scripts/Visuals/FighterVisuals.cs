@@ -4,6 +4,7 @@ using UnityEngine.Rendering;
 
 namespace Brawler
 {
+    /// <summary>Eyes of the plain sandbox fighter. Characters use FaceExpression instead.</summary>
     public enum EyeState { Open, Squint, KO }
 
     /// <summary>
@@ -34,6 +35,7 @@ namespace Brawler
         ActiveRagdollController controller;
         Material ownSkin;
         EyeState eyeState;
+        bool wearsCharacter;
 
         public Color Color => color;
         public EyeState Eyes => eyeState;
@@ -73,11 +75,40 @@ namespace Brawler
         public void SetEyes(EyeState state)
         {
             eyeState = state;
+            if (wearsCharacter || !CanGenerate) return;
             Mesh saved = eyeMeshes[(int)state];
             eyes.sharedMesh = saved != null ? saved : FighterMeshBuilder.GetEyeMesh(state);
         }
 
+        /// <summary>
+        /// Switches to the comb-less body in a character's shared materials and hides the plain eyes.
+        /// CharacterLook adds outfit and face.
+        /// </summary>
+        public void WearCharacter(Material skin, Material accent)
+        {
+            wearsCharacter = true;
+            color = skin.GetColor(BaseColorId);
+            body.sharedMesh = FighterMeshBuilder.GetBodyMesh(false);
+            body.sharedMaterials = new[] { skin, accent };
+            eyes.gameObject.SetActive(false);
+        }
+
         // ---------------------------------------------------------------- Lifecycle
+
+        /// <summary>
+        /// In play mode generated meshes wait until Start: a fighter that becomes a character in the same frame
+        /// never needs the plain ones.
+        /// </summary>
+        bool started;
+        bool CanGenerate => started || !Application.isPlaying;
+
+        void Start()
+        {
+            started = true;
+            if (wearsCharacter || body == null) return;
+            if (body.sharedMesh == null) body.sharedMesh = FighterMeshBuilder.GetBodyMesh();
+            SetEyes(eyeState);
+        }
 
         void Awake()
         {
@@ -111,7 +142,7 @@ namespace Brawler
         {
             switch (to)
             {
-                case RagdollState.KnockedDown: SetEyes(EyeState.KO); break;
+                case RagdollState.KO: SetEyes(EyeState.KO); break;
                 case RagdollState.Staggered:
                 case RagdollState.GettingUp: SetEyes(EyeState.Squint); break;
                 default: SetEyes(EyeState.Open); break;
@@ -127,10 +158,7 @@ namespace Brawler
                 var go = new GameObject("Body");
                 go.transform.SetParent(rig.transform, false);
                 body = go.AddComponent<SkinnedMeshRenderer>();
-                var bones = new Transform[Bones.Count];
-                foreach (BoneId bone in Bones.All) bones[(int)bone] = rig.Bone(bone);
-                body.bones = bones;
-                body.rootBone = bones[(int)BoneId.Hips];
+                body.rootBone = rig.Bone(BoneId.Hips);
                 body.quality = SkinQuality.Bone4;
                 // A fixed box around the hips that holds any pose. Cheaper than updateWhenOffscreen.
                 body.localBounds = new Bounds(Vector3.zero, Vector3.one * 2.6f);
@@ -138,15 +166,36 @@ namespace Brawler
             if (eyes == null)
             {
                 var go = new GameObject("Face");
-                go.transform.SetParent(rig.Bone(BoneId.Head), false);
+                go.transform.SetParent(ImpactSquash.SkinBone(rig, BoneId.Head), false);
                 eyes = go.AddComponent<MeshFilter>();
                 go.AddComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             }
         }
 
+        /// <summary>
+        /// Hangs the mesh and the face on render-only children of the physics bones, which ImpactSquash may scale.
+        /// Prefabs saved before Part 2 are converted here as well.
+        /// </summary>
+        void BindSkin()
+        {
+            if (rig == null) return;
+            Transform hips = ImpactSquash.SkinBone(rig, BoneId.Hips);
+            Transform[] bones = body.bones;
+            if (bones.Length != Bones.Count || bones[0] != hips)
+            {
+                bones = new Transform[Bones.Count];
+                foreach (BoneId bone in Bones.All) bones[(int)bone] = ImpactSquash.SkinBone(rig, bone);
+                body.bones = bones;
+                eyes.transform.SetParent(bones[(int)BoneId.Head], false);
+            }
+            if (!rig.TryGetComponent(out ImpactSquash _)) rig.gameObject.AddComponent<ImpactSquash>();
+        }
+
         void FillMissing()
         {
-            if (body.sharedMesh == null) body.sharedMesh = FighterMeshBuilder.GetBodyMesh();
+            BindSkin();
+            if (wearsCharacter) return;
+            if (body.sharedMesh == null && CanGenerate) body.sharedMesh = FighterMeshBuilder.GetBodyMesh();
 
             Material skin = bodyMaterials[0];
             if (skin == null) skin = ownSkin != null ? ownSkin : ownSkin = CreateRubber("FighterSkin", color);
@@ -167,7 +216,7 @@ namespace Brawler
         static Texture2D defaultGrain;
 
         /// <summary>Soft matte rubber: roughness 0.55 with a very fine grain that breaks up the highlight.</summary>
-        static Material CreateRubber(string name, Color color)
+        internal static Material CreateRubber(string name, Color color)
         {
             if (defaultGrain == null)
             {

@@ -7,7 +7,8 @@ namespace Brawler
         Moving,
         Airborne,
         Staggered,
-        KnockedDown,
+        /// <summary>Limp on the floor, whatever the cause: a knockout or simply falling over.</summary>
+        KO,
         GettingUp
     }
 

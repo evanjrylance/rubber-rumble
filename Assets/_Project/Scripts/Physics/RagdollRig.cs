@@ -32,6 +32,8 @@ namespace Brawler
         [SerializeField] float maxAngularSpeed = 20f;
         [Tooltip("Fastest any part may fly (m/s).")]
         [SerializeField] float maxLinearSpeed = 20f;
+        [Tooltip("Same for hips, spine, chest and head (m/s). Keeps launches readable.")]
+        [SerializeField] float maxTorsoSpeed = 14f;
         [Tooltip("How fast overlapping colliders are pushed apart (m/s). Low = no popping.")]
         [SerializeField] float maxDepenetrationSpeed = 3f;
         [Tooltip("Grip of the body on the floor. The helper ball has no grip.")]
@@ -107,6 +109,15 @@ namespace Brawler
             for (int i = 0; i < bodies.Length; i++) restRotations[i] = bodies[i].transform.localRotation;
         }
 
+        /// <summary>How far a bone is pulled out of its socket right now (m). 0 for the hips.</summary>
+        public float JointGap(BoneId bone)
+        {
+            ConfigurableJoint joint = Joint(bone);
+            if (joint == null) return 0f;
+            Rigidbody body = Body(bone), parent = joint.connectedBody;
+            return Vector3.Distance(body.position + body.rotation * joint.anchor, parent.position + parent.rotation * joint.connectedAnchor);
+        }
+
         /// <summary>Applies everything Unity does not save with a prefab: solver settings, inertia, materials, self-collision.</summary>
         internal void ApplyRuntimeSettings()
         {
@@ -121,8 +132,10 @@ namespace Brawler
                 body.solverIterations = solverIterations;
                 body.solverVelocityIterations = solverVelocityIterations;
                 body.maxAngularVelocity = maxAngularSpeed;
-                body.maxLinearVelocity = maxLinearSpeed;
-                body.maxDepenetrationVelocity = maxDepenetrationSpeed;
+                body.maxLinearVelocity = i <= (int)BoneId.Head ? maxTorsoSpeed : maxLinearSpeed;
+                body.maxDepenetrationVelocity = i > (int)BoneId.Head ? maxDepenetrationSpeed * 2f : maxDepenetrationSpeed;
+                // A flung mitten moves further in one step than it is thick, so plain detection would let it sink into the floor.
+                if (i > (int)BoneId.Head) body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
 
                 // Explicit values: otherwise switching the helper ball would change the hips' balance point.
                 body.centerOfMass = massCenters[i];

@@ -9,11 +9,11 @@ cd ~/path/to/RagdollBrawler
 ## 1. Install Unity and open the project
 
 1. Install [Unity Hub](https://unity.com/download) and sign in. The free Personal licence is enough.
-2. In Hub, open **Installs > Install Editor** and pick a **Unity 6.3 LTS (6000.3)** version. The project was set up for the version in `ProjectSettings/ProjectVersion.txt`.
+2. In Hub, open **Installs > Install Editor** and pick a **Unity 6.7 LTS (6000.7)** version.
 3. Open **Projects > Add > Add project from disk** and choose the `RagdollBrawler` folder.
 4. Open it. The first import takes several minutes because Unity downloads the packages in `Packages/manifest.json`.
-5. The project builds its render settings, muscle profiles and test scene by itself. If it does not, use the menu **Brawler > Setup Project**.
-6. Open `Assets/_Project/Scenes/Phase0_RagdollSandbox.unity` and press Play.
+5. The project builds its render settings, muscle profiles, strikes and test scenes by itself. If it does not, use the menu **Brawler > Setup Project**.
+6. Open `Assets/_Project/Scenes/Phase0_RagdollSandbox.unity` (ragdoll) or `Phase1_CombatSandbox.unity` (combat) and press Play. **Brawler > Build Combat Sandbox** rebuilds the second one.
 
 ## 2. Install Blender
 
@@ -201,16 +201,16 @@ To change a rule, edit the script and raise `Version` at the top. Unity then rei
 Close the project in Unity first, then:
 
 ```bash
-Tools/run_phase0_tests.sh
+Tools/run_tests.sh
 ```
 
 The plain Unity command behind it:
 
 ```bash
-UNITY=/Applications/Unity/Hub/Editor/6000.3.28f1/Unity.app/Contents/MacOS/Unity   # use your installed version
-mkdir -p Logs/Phase0
+UNITY=/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity   # use your installed version
+mkdir -p Logs/Tests
 "$UNITY" -batchmode -projectPath "$PWD" -runTests -testPlatform PlayMode \
-  -testResults "$PWD/Logs/Phase0/results.xml" -logFile "$PWD/Logs/Phase0/tests.log"
+  -testResults "$PWD/Logs/Tests/results.xml" -logFile "$PWD/Logs/Tests/tests.log"
 ```
 
 Do not add `-quit`. It does not work together with `-runTests`.

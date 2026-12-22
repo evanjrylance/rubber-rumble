@@ -45,6 +45,7 @@ namespace Brawler
         [SerializeField] float maxStepImpulse = 120f;
         [Tooltip("Largest speed gain of one body part in one step (m/s).")]
         [SerializeField] float maxStepSpeedGain = 12f;
+        [SerializeField] float maxRiseSpeed = 7f;
 
         const float AirborneDelay = 0.1f; // small bumps do not count as jumping
         const float WorldLimit = 5000f;   // further from the origin than this is treated as an explosion
@@ -88,6 +89,12 @@ namespace Brawler
         public event Action<Vector3, BoneId> Shoved;
         public event Action KnockedDown;
         public event Action Recovered;
+
+        // Extension points for combat (Part 2) and later systems. Same order every physics step, argument = dt.
+        /// <summary>After ground check and telemetry, before the state machine.</summary>
+        public event Action<float> StepStarted;
+        /// <summary>After the base ghost pose, before the muscles read it: layer extra poses and muscle boosts here.</summary>
+        public event Action<float> GhostPosed;
 
         void Awake()
         {
@@ -145,15 +152,18 @@ namespace Brawler
             if (!initialized || dt <= 0f) return;
             RestoreIfBroken(); // first, so nothing below reads an invalid number
 
+            RepairJoints();
             jumpQueued -= dt;
             Stabilizer.ProbeGround(dt);
             UpdateTelemetry(dt);
+            StepStarted?.Invoke(dt);
             UpdateState(dt);
             Recovery.Tick(dt);
 
             ActiveProfile = library.Get(ProfileKind());
             AlignGhost();
             GhostPose.Tick(dt);
+            GhostPosed?.Invoke(dt);
             Drives.Tick(dt);
             Stabilizer.Tick(dt);
             ClampSpeedGain();
@@ -161,7 +171,7 @@ namespace Brawler
 
         void UpdateState(float dt)
         {
-            if (State == RagdollState.KnockedDown || State == RagdollState.GettingUp) return; // KnockdownRecovery decides
+            if (State == RagdollState.KO || State == RagdollState.GettingUp) return; // KnockdownRecovery decides
 
             airTime = IsGrounded ? 0f : airTime + dt;
             fallTime = UprightAngle > fallAngle ? fallTime + dt : 0f;
@@ -199,7 +209,7 @@ namespace Brawler
             switch (State)
             {
                 case RagdollState.Staggered: return MuscleProfileKind.Staggered;
-                case RagdollState.KnockedDown: return MuscleProfileKind.KnockdownKO;
+                case RagdollState.KO: return MuscleProfileKind.KnockdownKO;
                 case RagdollState.GettingUp: return MuscleProfileKind.GettingUp;
             }
             if (profileOverride.HasValue) return profileOverride.Value;
@@ -229,12 +239,15 @@ namespace Brawler
             if (!initialized || !IsFinite(impulse)) return;
 
             Rigidbody[] bodies = rig.Bodies;
-            Vector3 spread = impulse * ((1f - shoveFocus) / rig.TotalMass);
+            // A light forearm cannot swallow a heavy hit: whatever would speed it up too much goes to the whole body.
+            const float maxFocusSpeed = 6f; // m/s
+            float focus = Mathf.Min(shoveFocus, maxFocusSpeed * rig.Body(bone).mass / Mathf.Max(impulse.magnitude, 0.001f));
+            Vector3 spread = impulse * ((1f - focus) / rig.TotalMass);
             for (int i = 0; i < bodies.Length; i++) bodies[i].AddForce(spread * bodies[i].mass, ForceMode.Impulse);
-            rig.Body(bone).AddForce(impulse * shoveFocus, ForceMode.Impulse);
+            rig.Body(bone).AddForce(impulse * focus, ForceMode.Impulse);
 
             float size = impulse.magnitude;
-            if (State != RagdollState.KnockedDown)
+            if (State != RagdollState.KO)
             {
                 if (size >= knockdownImpulse) TriggerKnockdown();
                 else if (size >= staggerImpulse && State != RagdollState.GettingUp)
@@ -263,17 +276,17 @@ namespace Brawler
 
         public void TriggerKnockdown()
         {
-            if (!initialized || State == RagdollState.KnockedDown) return;
+            if (!initialized || State == RagdollState.KO) return;
             fallTime = airTime = staggerLeft = jumpQueued = 0f;
             Recovery.BeginKnockdown();
-            SetState(RagdollState.KnockedDown);
+            SetState(RagdollState.KO);
             KnockedDown?.Invoke();
         }
 
         /// <summary>Starts the get-up right now. Returns false when the fighter is not lying down.</summary>
         public bool TriggerGetUp()
         {
-            if (!initialized || State != RagdollState.KnockedDown) return false;
+            if (!initialized || State != RagdollState.KO) return false;
             Recovery.BeginGetUp();
             SetState(RagdollState.GettingUp);
             return true;
@@ -367,6 +380,43 @@ namespace Brawler
             if (broken) Debug.LogWarning("Fighter physics broke and was reset to its last good pose.", this);
         }
 
+        /// <summary>
+        /// A limb wedged between two bodies can be pulled out of its socket faster than the solver closes the gap.
+        /// Slides the limb back, a part per step, and removes the speed that opened the gap.
+        /// </summary>
+        void RepairJoints()
+        {
+            const float allowed = 0.015f;
+            for (int i = 1; i < Bones.Count; i++)
+            {
+                ConfigurableJoint joint = rig.Joint((BoneId)i);
+                Rigidbody body = rig.Bodies[i], parent = joint.connectedBody;
+                Vector3 socket = parent.position + parent.rotation * joint.connectedAnchor;
+                Vector3 gap = socket - (body.position + body.rotation * joint.anchor);
+                float size = gap.magnitude;
+                if (size <= allowed) continue;
+
+                Vector3 direction = gap / size;
+                Vector3 shift = direction * ((size - allowed) * 0.85f);
+                float opening = Vector3.Dot(parent.GetPointVelocity(socket) - body.GetPointVelocity(socket), direction);
+                Vector3 pull = direction * Mathf.Max(0f, opening);
+                // Everything further out on the same limb moves along.
+                for (int child = i; child < Bones.Count; child++)
+                {
+                    if (child != i && !IsBelow(child, i)) continue;
+                    rig.Bodies[child].position += shift;
+                    rig.Bodies[child].linearVelocity += pull;
+                }
+            }
+        }
+
+        static bool IsBelow(int bone, int ancestor)
+        {
+            for (int i = Bones.ParentIndex((BoneId)bone); i >= 0; i = Bones.ParentIndex((BoneId)i))
+                if (i == ancestor) return true;
+            return false;
+        }
+
         /// <summary>Stops a part from shooting off. Only speeding up is limited: braking on impact must stay instant.</summary>
         void ClampSpeedGain()
         {
@@ -379,6 +429,11 @@ namespace Brawler
                 if (gain.sqrMagnitude > limit * limit && v.sqrMagnitude > lastVelocities[i].sqrMagnitude)
                 {
                     v = lastVelocities[i] + gain.normalized * limit;
+                    bodies[i].linearVelocity = v;
+                }
+                if (v.y > maxRiseSpeed)
+                {
+                    v.y = maxRiseSpeed; // big hits send people sideways, not over the scenery
                     bodies[i].linearVelocity = v;
                 }
                 lastVelocities[i] = v;

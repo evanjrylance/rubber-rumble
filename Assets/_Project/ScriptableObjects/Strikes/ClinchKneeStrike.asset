@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ae391ac54c0a49d887bcf09cfc47a72, type: 3}
+  m_Name: ClinchKneeStrike
+  m_EditorClassIdentifier: Brawler.Runtime::Brawler.StrikeDataSO
+  Kind: 5
+  Limb: 2
+  LeftSide: 0
+  WindUp: 0.1
+  Active: 0.12
+  Recovery: 0.18
+  ComboWindow: 0
+  BaseDamage: 11
+  MinDamage: 11
+  MaxDamage: 20
+  ReferenceSpeed: 5
+  SpeedPower: 0.7
+  LimbMultiplier: 1.1
+  Knockback: 75
+  Lift: 0.35
+  SoftenSeconds: 0.25
+  HitRadius: 0.13
+  MinHitSpeed: 1.5
+  SwingsThrough: 0
+  StaminaCost: 9
+  NeedsStamina: 1
+  DriveSpeed: 8
+  DriveForce: 750
+  MuscleBoost: 2.5
+  AimAt: 1
+  Reach: 0.34
+  LungeSpeed: 3.6
+  AimRange: 1.6
+  AimCone: 50
+  AimTurn: 35
+  MoveScale: 0.3
+  WindUpOffset: {x: 0.02, y: -0.2, z: -0.1}
+  StrikeOffset: {x: -0.06, y: 0.02, z: 0.24}
+  Arc: {x: 0, y: 0, z: 0}
+  TorsoLean: -8
+  TorsoTwist: 0
+  LaunchSpeed: 0
+  LaunchTilt: 0

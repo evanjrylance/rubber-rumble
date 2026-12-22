@@ -88,7 +88,7 @@ namespace Brawler
         Vector3 Hips => fighter.Rig.Body(BoneId.Hips).position;
         /// <summary>Alternates each cycle so the fighter returns to where it started.</summary>
         Vector3 CycleDirection => Report.Cycles % 2 == 0 ? forward : -forward;
-        bool IsDown => fighter.State == RagdollState.KnockedDown || fighter.State == RagdollState.GettingUp;
+        bool IsDown => fighter.State == RagdollState.KO || fighter.State == RagdollState.GettingUp;
         bool IsUp => !IsDown && IsLifted;
         bool IsLifted => fighter.UprightAngle < MaxStandingAngle && Hips.y - floorY > FighterRigDefinition.StandingHipsHeight * 0.8f;
 
@@ -205,7 +205,7 @@ namespace Brawler
                     // Odd cycles also prove the automatic get-up.
                     fighter.AutoGetUp = Report.Cycles % 2 == 1;
                     fighter.TriggerKnockdown();
-                    if (fighter.State != RagdollState.KnockedDown) Fail("knockdown", $"TriggerKnockdown left the state at {fighter.State}");
+                    if (fighter.State != RagdollState.KO) Fail("knockdown", $"TriggerKnockdown left the state at {fighter.State}");
                     break;
                 case Phase.Hold:
                     if (previous == Phase.Rise) Report.WorstUprightRecovery = Mathf.Max(Report.WorstUprightRecovery, previousTime);
@@ -227,7 +227,7 @@ namespace Brawler
                 float chest = fighter.Rig.Body(BoneId.Chest).position.y - floorY;
                 if (chest > LimpChestHeight) Fail("limp", $"chest still {chest:F2} m high {phaseTime:F1} s after the knockdown");
             }
-            if (fighter.State != RagdollState.KnockedDown)
+            if (fighter.State != RagdollState.KO)
             {
                 if (!auto) Fail("staydown", $"left the knockdown by itself with AutoGetUp off ({fighter.State})");
                 Enter(Phase.Rise);

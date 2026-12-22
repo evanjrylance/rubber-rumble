@@ -16,24 +16,20 @@ namespace Brawler.EditorTools
     {
         public const string ScenePath = "Assets/_Project/Scenes/Phase0_RagdollSandbox.unity";
         public const string FighterPrefabPath = "Assets/_Project/Prefabs/Fighters/PlaceholderFighter.prefab";
-        const string InputActionsPath = "Assets/_Project/Input/BrawlerControls.inputactions";
+        internal const string InputActionsPath = "Assets/_Project/Input/BrawlerControls.inputactions";
         const string MeshFolder = "Assets/_Project/Art/Generated";
         const string PostProfilePath = "Assets/_Project/Settings/SandboxPostProcessing.asset";
         const string ReflectionPath = MeshFolder + "/StudioReflection.asset";
 
         const float FloorSize = 24f;
-        static readonly Color Backdrop = new Color(0.115f, 0.108f, 0.105f);
+        internal static readonly Color Backdrop = new Color(0.115f, 0.108f, 0.105f);
 
         static int groundLayer, propsLayer;
-        static Transform arena;
+        static Transform arena; // parent of everything Cube, Block and Ramp create
 
         public static void Build(MuscleProfileLibrarySO library)
         {
-            foreach (string path in new[] { ScenePath, FighterPrefabPath, MeshFolder + "/x", PostProfilePath })
-                Directory.CreateDirectory(Path.GetDirectoryName(path));
-            AssetDatabase.Refresh();
-            groundLayer = Mathf.Max(0, LayerMask.NameToLayer("Ground"));
-            propsLayer = Mathf.Max(0, LayerMask.NameToLayer("Props"));
+            Prepare();
 
             // The scene comes first: the fighter is assembled in it before it becomes a prefab.
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -52,9 +48,22 @@ namespace Brawler.EditorTools
             if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new IOException("Could not save " + ScenePath);
         }
 
+        /// <summary>Folders and layers. Phase1SandboxBuilder shares it and the other internal helpers.</summary>
+        internal static void Prepare()
+        {
+            foreach (string path in new[] { ScenePath, FighterPrefabPath, MeshFolder + "/x", PostProfilePath })
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+            AssetDatabase.Refresh();
+            groundLayer = Mathf.Max(0, LayerMask.NameToLayer("Ground"));
+            propsLayer = Mathf.Max(0, LayerMask.NameToLayer("Props"));
+        }
+
+        /// <summary>Starts a new arena object that the shape helpers put their results under.</summary>
+        internal static Transform NewArena() => arena = new GameObject("Arena").transform;
+
         // ---------------------------------------------------------------- Fighter
 
-        static GameObject BuildFighterPrefab(MuscleProfileLibrarySO library)
+        internal static GameObject BuildFighterPrefab(MuscleProfileLibrarySO library)
         {
             GameObject fighter = RagdollRigFactory.Build(Vector3.zero, Quaternion.identity, library, true);
             fighter.name = "PlaceholderFighter";
@@ -97,7 +106,7 @@ namespace Brawler.EditorTools
         /// </summary>
         static void BuildArena()
         {
-            arena = new GameObject("Arena").transform;
+            NewArena();
             Cube("Floor", V(0f, -0.25f, 0f), V(FloorSize, 0.5f, FloorSize), SandboxMaterials.Concrete);
 
             // Glowing curb: marks the edge and stops fighters from rolling off.
@@ -133,7 +142,7 @@ namespace Brawler.EditorTools
 
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
-        static GameObject Cube(string name, Vector3 center, Vector3 size, Material material)
+        internal static GameObject Cube(string name, Vector3 center, Vector3 size, Material material)
         {
             ProBuilderMesh mesh = ShapeGenerator.GenerateCube(PivotLocation.Center, size);
             GameObject go = Finish(mesh, name, center, material, groundLayer);
@@ -179,7 +188,7 @@ namespace Brawler.EditorTools
             collider.convex = true;
         }
 
-        static GameObject Finish(ProBuilderMesh mesh, string name, Vector3 position, Material material, int layer)
+        internal static GameObject Finish(ProBuilderMesh mesh, string name, Vector3 position, Material material, int layer)
         {
             GameObject go = mesh.gameObject;
             go.name = name;
@@ -195,7 +204,7 @@ namespace Brawler.EditorTools
 
         // ---------------------------------------------------------------- Lighting
 
-        static void BuildLighting()
+        internal static void BuildLighting()
         {
             var lighting = new GameObject("Lighting").transform;
             Light key = DirectionalLight("Key Light (warm)", lighting, Quaternion.Euler(48f, 38f, 0f), new Color(1f, 0.90f, 0.76f), 1.7f);
@@ -330,8 +339,22 @@ namespace Brawler.EditorTools
             follower.Snap();
 
             var offset = new Vector3(0f, 2.1f, -6.2f);
+            CinemachineCamera virtualCamera = CreateCameras("Fighter Camera", follower.transform.position + offset, Quaternion.LookRotation(-offset));
+            virtualCamera.Follow = follower.transform;
+            virtualCamera.LookAt = follower.transform;
+
+            var follow = virtualCamera.gameObject.AddComponent<CinemachineFollow>();
+            follow.FollowOffset = offset;
+            follow.TrackerSettings.PositionDamping = new Vector3(0.4f, 0.6f, 0.4f);
+            var composer = virtualCamera.gameObject.AddComponent<CinemachineRotationComposer>();
+            composer.Damping = new Vector2(0.6f, 0.6f);
+        }
+
+        /// <summary>Main camera with a Cinemachine brain, plus one virtual camera without any behaviour yet.</summary>
+        internal static CinemachineCamera CreateCameras(string name, Vector3 position, Quaternion rotation)
+        {
             var cameraObject = new GameObject("Main Camera") { tag = "MainCamera" };
-            cameraObject.transform.SetPositionAndRotation(follower.transform.position + offset, Quaternion.LookRotation(-offset));
+            cameraObject.transform.SetPositionAndRotation(position, rotation);
             var camera = cameraObject.AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = Backdrop;
@@ -343,21 +366,14 @@ namespace Brawler.EditorTools
             brain.UpdateMethod = CinemachineBrain.UpdateMethods.LateUpdate;
             brain.BlendUpdateMethod = CinemachineBrain.BrainUpdateMethods.LateUpdate;
 
-            var virtualCamera = new GameObject("Fighter Camera").AddComponent<CinemachineCamera>();
-            virtualCamera.transform.SetPositionAndRotation(cameraObject.transform.position, cameraObject.transform.rotation);
-            virtualCamera.Follow = follower.transform;
-            virtualCamera.LookAt = follower.transform;
+            var virtualCamera = new GameObject(name).AddComponent<CinemachineCamera>();
+            virtualCamera.transform.SetPositionAndRotation(position, rotation);
             LensSettings lens = LensSettings.Default;
             lens.FieldOfView = 38f;
             lens.NearClipPlane = 0.1f;
             lens.FarClipPlane = 100f;
             virtualCamera.Lens = lens;
-
-            var follow = virtualCamera.gameObject.AddComponent<CinemachineFollow>();
-            follow.FollowOffset = offset;
-            follow.TrackerSettings.PositionDamping = new Vector3(0.4f, 0.6f, 0.4f);
-            var composer = virtualCamera.gameObject.AddComponent<CinemachineRotationComposer>();
-            composer.Damping = new Vector2(0.6f, 0.6f);
+            return virtualCamera;
         }
 
         static void BuildTools(ActiveRagdollController fighter)

@@ -97,11 +97,11 @@ namespace Brawler.Tests
             fighter.AutoGetUp = false;
             yield return Simulate(1f);
             fighter.TriggerKnockdown();
-            Assert.AreEqual(RagdollState.KnockedDown, fighter.State);
+            Assert.AreEqual(RagdollState.KO, fighter.State);
             yield return Simulate(1.5f);
             Assert.Less(fighter.Rig.Body(BoneId.Chest).position.y, 0.45f, "the chest should be near the floor");
             yield return Simulate(2f);
-            Assert.AreEqual(RagdollState.KnockedDown, fighter.State, "must stay down while AutoGetUp is off");
+            Assert.AreEqual(RagdollState.KO, fighter.State, "must stay down while AutoGetUp is off");
         }
 
         [UnityTest, Timeout(60000)]

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 05685bbe05455474cb1101707ce4efdb, type: 3}
+  m_Name: FighterStrikeLibrary
+  m_EditorClassIdentifier: Brawler.Runtime::Brawler.StrikeLibrarySO
+  strikes:
+  - {fileID: 11400000, guid: 1adc99e65e2954539904ced8f4290c71, type: 2}
+  - {fileID: 11400000, guid: 17558638edf424b55a345ca80e0ff29c, type: 2}
+  - {fileID: 11400000, guid: 0a7f7bd2aef854f3baf2f3e684c1f5cf, type: 2}
+  - {fileID: 11400000, guid: 2eb4cf32e6557427c9312a85acfe5c42, type: 2}
+  - {fileID: 11400000, guid: a6d92da2649f642668b5a53e9a009baa, type: 2}
+  - {fileID: 11400000, guid: 6ce91f682bb004b02bce2b8f72565146, type: 2}
+  - {fileID: 11400000, guid: 9409b63449464473eae4a55da154bcef, type: 2}
+  - {fileID: 11400000, guid: 04860e25ac8ea4cce95c0585db43cf49, type: 2}

@@ -31,12 +31,31 @@ namespace Brawler
         readonly Muscle[] sent = new Muscle[Bones.Count];
         readonly Quaternion[] sentTarget = new Quaternion[Bones.Count];
         readonly Quaternion[] jointSpace = new Quaternion[Bones.Count];
+        float baseUpright, baseMove;
+        float baseHover;
         float fromUpright, fromLean, fromHover, fromMove;
+
+        // One-step requests from combat code. Consumed by the next Tick, so nothing needs switching off again.
+        readonly float[] boost = new float[Bones.Count];
+        float uprightScale = 1f, moveScale = 1f, hoverScale = 1f;
+
+        /// <summary>Multiplies one muscle's strength for this step (0..1 weakens, above 1 strengthens). Call from GhostPosed.</summary>
+        public void Boost(BoneId bone, float strength) => boost[(int)bone] *= Mathf.Max(0f, strength);
+
+        /// <summary>Scales balance, steering and the hips spring for this step, for example while being carried.</summary>
+        public void ScaleBody(float upright, float move, float hover = 1f)
+        {
+            hoverScale *= Mathf.Max(0f, hover);
+            uprightScale *= Mathf.Max(0f, upright);
+            moveScale *= Mathf.Max(0f, move);
+        }
 
         public void Init(ActiveRagdollController c)
         {
             controller = c;
             active = null;
+            for (int i = 0; i < Bones.Count; i++) boost[i] = 1f;
+            uprightScale = moveScale = hoverScale = 1f;
             for (int i = 1; i < Bones.Count; i++)
             {
                 ConfigurableJoint joint = c.Rig.Joint((BoneId)i);
@@ -65,6 +84,13 @@ namespace Brawler
                 m.Spring = Mathf.Lerp(floor.PositionSpring, current[i].Spring, weight) * springScale;
                 m.Damper = Mathf.Lerp(floor.PositionDamper, current[i].Damper, weight) * damperScale;
                 m.Force = Mathf.Lerp(floor.MaximumForce, current[i].Force, weight);
+                if (boost[i] != 1f)
+                {
+                    m.Spring *= boost[i];
+                    m.Damper *= Mathf.Sqrt(boost[i]); // keeps the damping ratio
+                    m.Force *= boost[i];
+                    boost[i] = 1f;
+                }
 
                 if (m.Spring != sent[i].Spring || m.Damper != sent[i].Damper || m.Force != sent[i].Force)
                 {
@@ -99,10 +125,10 @@ namespace Brawler
                 blend = instant || profile.RampSeconds <= 0f ? 1f : 0f;
                 active = profile;
                 current.CopyTo(from, 0);
-                fromUpright = Upright;
+                fromUpright = baseUpright;
                 fromLean = Lean;
-                fromHover = Hover;
-                fromMove = Move;
+                fromHover = baseHover;
+                fromMove = baseMove;
             }
 
             if (blend < 1f) blend = Mathf.Min(1f, blend + dt / Mathf.Max(profile.RampSeconds, 0.001f));
@@ -115,10 +141,14 @@ namespace Brawler
                 current[i].Damper = Mathf.Lerp(from[i].Damper, to.PositionDamper, blend);
                 current[i].Force = Mathf.Lerp(from[i].Force, to.MaximumForce, blend);
             }
-            Upright = Mathf.Lerp(fromUpright, profile.UprightTorqueMultiplier, blend);
+            baseUpright = Mathf.Lerp(fromUpright, profile.UprightTorqueMultiplier, blend);
             Lean = Mathf.Lerp(fromLean, profile.ForwardLeanDegrees, blend);
-            Hover = Mathf.Lerp(fromHover, profile.HoverMultiplier, blend);
-            Move = Mathf.Lerp(fromMove, profile.MoveForceMultiplier, blend);
+            baseHover = Mathf.Lerp(fromHover, profile.HoverMultiplier, blend);
+            baseMove = Mathf.Lerp(fromMove, profile.MoveForceMultiplier, blend);
+            Upright = baseUpright * uprightScale;
+            Move = baseMove * moveScale;
+            Hover = baseHover * hoverScale;
+            uprightScale = moveScale = hoverScale = 1f;
         }
     }
 }

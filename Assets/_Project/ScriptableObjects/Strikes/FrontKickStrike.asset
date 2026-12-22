@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ae391ac54c0a49d887bcf09cfc47a72, type: 3}
+  m_Name: FrontKickStrike
+  m_EditorClassIdentifier: Brawler.Runtime::Brawler.StrikeDataSO
+  Kind: 3
+  Limb: 1
+  LeftSide: 0
+  WindUp: 0.14
+  Active: 0.13
+  Recovery: 0.24
+  ComboWindow: 0
+  BaseDamage: 9
+  MinDamage: 11
+  MaxDamage: 18
+  ReferenceSpeed: 8.5
+  SpeedPower: 0.7
+  LimbMultiplier: 1.15
+  Knockback: 130
+  Lift: 0.1
+  SoftenSeconds: 0.25
+  HitRadius: 0.12
+  MinHitSpeed: 1.5
+  SwingsThrough: 0
+  StaminaCost: 10
+  NeedsStamina: 1
+  DriveSpeed: 10
+  DriveForce: 700
+  MuscleBoost: 2.5
+  AimAt: 1
+  Reach: 0.46
+  LungeSpeed: 3.6
+  AimRange: 1.6
+  AimCone: 50
+  AimTurn: 35
+  MoveScale: 0.4
+  WindUpOffset: {x: 0, y: 0.02, z: 0.22}
+  StrikeOffset: {x: -0.06, y: 0.16, z: 0.35}
+  Arc: {x: 0, y: 0, z: 0}
+  TorsoLean: -16
+  TorsoTwist: 0
+  LaunchSpeed: 0
+  LaunchTilt: 0

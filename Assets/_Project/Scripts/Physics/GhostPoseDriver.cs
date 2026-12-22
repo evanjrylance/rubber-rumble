@@ -144,7 +144,7 @@ namespace Brawler
             {
                 case RagdollState.Airborne: active = Layer.Air; break;
                 case RagdollState.Staggered: active = Layer.Stagger; break;
-                case RagdollState.KnockedDown: active = Layer.Limp; break;
+                case RagdollState.KO: active = Layer.Limp; break;
                 case RagdollState.GettingUp: active = Layer.GetUp; break;
                 default: active = airTime > AirDelay ? Layer.Air : Layer.Idle; break;
             }

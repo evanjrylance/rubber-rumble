@@ -91,7 +91,7 @@ namespace Brawler
         public void Tick(float dt)
         {
             timer += dt;
-            if (controller.State == RagdollState.KnockedDown) TickLying();
+            if (controller.State == RagdollState.KO) TickLying();
             else if (controller.State == RagdollState.GettingUp) TickRising();
             else if (ballSize < 1f)
             {

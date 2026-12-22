@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ae391ac54c0a49d887bcf09cfc47a72, type: 3}
+  m_Name: RoundhouseStrike
+  m_EditorClassIdentifier: Brawler.Runtime::Brawler.StrikeDataSO
+  Kind: 4
+  Limb: 1
+  LeftSide: 0
+  WindUp: 0.18
+  Active: 0.16
+  Recovery: 0.3
+  ComboWindow: 0
+  BaseDamage: 11
+  MinDamage: 10
+  MaxDamage: 28
+  ReferenceSpeed: 10
+  SpeedPower: 1
+  LimbMultiplier: 1.2
+  Knockback: 170
+  Lift: 0.15
+  SoftenSeconds: 0.35
+  HitRadius: 0.13
+  MinHitSpeed: 1.5
+  SwingsThrough: 1
+  StaminaCost: 16
+  NeedsStamina: 1
+  DriveSpeed: 12
+  DriveForce: 850
+  MuscleBoost: 2.8
+  AimAt: 1
+  Reach: 0.52
+  LungeSpeed: 3
+  AimRange: 1.6
+  AimCone: 50
+  AimTurn: 35
+  MoveScale: 0.5
+  WindUpOffset: {x: 0.22, y: -0.1, z: -0.1}
+  StrikeOffset: {x: -0.1, y: 0.15, z: 0.34}
+  Arc: {x: 0.32, y: 0, z: -0.05}
+  TorsoLean: -14
+  TorsoTwist: 25
+  LaunchSpeed: 0
+  LaunchTilt: 0

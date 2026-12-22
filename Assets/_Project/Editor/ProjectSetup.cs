@@ -10,7 +10,7 @@ using UnityEngine.SceneManagement;
 namespace Brawler.EditorTools
 {
     /// <summary>
-    /// One-shot project setup: render pipeline, physics settings, layers, materials, fighter prefab and sandbox scene.
+    /// One-shot project setup: render pipeline, physics settings, layers, materials, fighter prefab and both sandbox scenes.
     /// Runs by itself the first time the project is opened. Safe to run again: existing assets are reused.
     /// Headless: Unity -batchmode -projectPath . -executeMethod Brawler.EditorTools.ProjectSetup.RunBatch
     /// (leave out -quit: RunBatch exits by itself once the TextMeshPro import has finished).
@@ -30,11 +30,14 @@ namespace Brawler.EditorTools
         };
         static readonly string[] Layers = { "FighterSelf", "Ground", "Props" };
 
+        static bool Phase0Missing => !File.Exists(Phase0SandboxBuilder.ScenePath);
+        static bool Phase1Missing => !File.Exists(Phase1SandboxBuilder.ScenePath);
+
         // ---------------------------------------------------------------- Entry points
 
         static ProjectSetup()
         {
-            if (Application.isBatchMode || File.Exists(Phase0SandboxBuilder.ScenePath)) return;
+            if (Application.isBatchMode || (!Phase0Missing && !Phase1Missing && !GameSceneBuilder.IsMissing)) return;
             if (SessionState.GetBool(AttemptedKey, false)) return; // one automatic attempt per editor session
             EditorApplication.update += RunWhenIdle;
         }
@@ -46,28 +49,37 @@ namespace Brawler.EditorTools
             SessionState.SetBool(AttemptedKey, true);
             if (AnyUnsavedScene())
             {
-                Debug.LogWarning("The sandbox scene has not been created yet because the open scene has unsaved changes. Save it, then choose Brawler > Setup Project.");
+                Debug.LogWarning("The game scenes have not been created yet because the open scene has unsaved changes. Save it, then choose Brawler > Setup Project.");
                 return;
             }
-            Run(buildScene: true);
+            Run(Phase0Missing, Phase1Missing);
         }
 
         [MenuItem("Brawler/Setup Project", priority = 0)]
         static void RunFromMenu()
         {
-            bool build = !File.Exists(Phase0SandboxBuilder.ScenePath) || EditorUtility.DisplayDialog("Setup Project",
+            bool build = Phase0Missing || EditorUtility.DisplayDialog("Setup Project",
                 "The Phase 0 sandbox scene and the placeholder fighter prefab already exist. Rebuild them? Changes you made to them will be lost.",
                 "Rebuild", "Keep Them");
             if (build && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            Run(build);
+            Run(build, Phase1Missing);
         }
 
-        /// <summary>For -executeMethod. Keeps an existing scene and sets the process exit code.</summary>
+        [MenuItem("Brawler/Build Combat Sandbox", priority = 1)]
+        static void BuildCombatSandbox()
+        {
+            if (!Phase1Missing && !EditorUtility.DisplayDialog("Build Combat Sandbox",
+                "The Phase 1 combat sandbox scene already exists. Rebuild it? Changes you made to it will be lost.", "Rebuild", "Cancel")) return;
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            Run(Phase0Missing, true);
+        }
+
+        /// <summary>For -executeMethod. Keeps existing scenes and sets the process exit code.</summary>
         public static void RunBatch()
         {
             try
             {
-                bool importing = Run(!File.Exists(Phase0SandboxBuilder.ScenePath));
+                bool importing = Run(Phase0Missing, Phase1Missing);
                 if (!importing) { EditorApplication.Exit(0); return; }
             }
             catch (Exception e)
@@ -87,7 +99,7 @@ namespace Brawler.EditorTools
         }
 
         /// <summary>Returns true when the TextMeshPro import is still running in the background.</summary>
-        static bool Run(bool buildScene)
+        static bool Run(bool buildPhase0, bool buildPhase1)
         {
             Directory.CreateDirectory(SettingsFolder);
             AssetDatabase.Refresh();
@@ -99,11 +111,15 @@ namespace Brawler.EditorTools
             bool importing = ImportTextMeshProResources();
             MuscleProfileLibrarySO library = MuscleProfileAssetCreator.CreateOrLoadAll();
             SandboxMaterials.CreateOrLoadAll();
-            if (buildScene) Phase0SandboxBuilder.Build(library);
-            AddToBuildSettings(Phase0SandboxBuilder.ScenePath);
+            StrikeLibrarySO strikes = StrikeAssetCreator.CreateOrLoadAll();
+            if (buildPhase0) Phase0SandboxBuilder.Build(library);
+            if (buildPhase1) Phase1SandboxBuilder.Build(library, strikes);
+            GameSceneBuilder.CreateOrLoadAll();
+            AddToBuildSettings(Phase0SandboxBuilder.ScenePath, 100);
+            AddToBuildSettings(Phase1SandboxBuilder.ScenePath, 100);
             AssetDatabase.SaveAssets();
 
-            Debug.Log("Brawler setup is complete. Open " + Phase0SandboxBuilder.ScenePath + " and press Play."
+            Debug.Log("Brawler setup is complete. Open " + GameSceneBuilder.MenuPath + " and press Play."
                 + (restartNeeded ? " Restart the Unity editor first: input was switched to the Input System package." : ""));
             return importing;
         }
@@ -245,12 +261,13 @@ namespace Brawler.EditorTools
             return false;
         }
 
-        static void AddToBuildSettings(string scenePath)
+        /// <summary>Adds the scene once. Index 0 is what a build starts with.</summary>
+        internal static void AddToBuildSettings(string scenePath, int index)
         {
             if (!File.Exists(scenePath)) return;
             EditorBuildSettingsScene[] scenes = EditorBuildSettings.scenes;
             if (Array.Exists(scenes, s => s.path == scenePath)) return;
-            ArrayUtility.Insert(ref scenes, 0, new EditorBuildSettingsScene(scenePath, true));
+            ArrayUtility.Insert(ref scenes, Mathf.Min(index, scenes.Length), new EditorBuildSettingsScene(scenePath, true));
             EditorBuildSettings.scenes = scenes;
         }
 

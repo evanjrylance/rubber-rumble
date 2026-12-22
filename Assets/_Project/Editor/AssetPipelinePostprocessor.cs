@@ -244,7 +244,7 @@ namespace Brawler.EditorTools
             if (source.IsKeywordEnabled("_EMISSION"))
             {
                 material.EnableKeyword("_EMISSION");
-                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
+                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmission;
             }
             return material;
         }
@@ -289,7 +289,7 @@ namespace Brawler.EditorTools
                 if (Fill(material, "_EmissionMap", Load(stem + "_Emission")))
                 {
                     material.SetColor("_EmissionColor", Color.white * DefaultGlow);
-                    material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
+                    material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmission;
                     material.EnableKeyword("_EMISSION");
                     changed = true;
                 }

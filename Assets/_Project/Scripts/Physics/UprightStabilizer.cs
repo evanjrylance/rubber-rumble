@@ -66,11 +66,15 @@ namespace Brawler
         readonly float[] share = new float[Bones.Count];
         float jumpLock;
         float stepRise;
+        UprightStabilizer support; // the fighter this one stands on
 
         public bool IsGrounded { get; private set; }
         public Vector3 GroundNormal { get; private set; } = Vector3.up;
         /// <summary>Hips height above the floor, measured as if the helper ball rested on it.</summary>
         public float HipsHeight { get; private set; }
+
+        /// <summary>Root of the fighter or prop in this fighter's hands. Set by GrabController.</summary>
+        internal Transform HeldRoot { get; set; }
 
         public void Init(ActiveRagdollController c)
         {
@@ -79,6 +83,7 @@ namespace Brawler
             drives = c.Drives;
             recovery = c.Recovery;
             jumpLock = stepRise = 0f;
+            support = null;
         }
 
         // ------------------------------------------------------------------ ground
@@ -97,6 +102,7 @@ namespace Brawler
             if (!CastDown(hips, radius, reach, out RaycastHit hit))
             {
                 IsGrounded = false;
+                support = null;
                 GroundNormal = Vector3.up;
                 HipsHeight = float.PositiveInfinity;
                 return;
@@ -105,6 +111,7 @@ namespace Brawler
             HipsHeight = hit.distance + radius - ProbeLift;
             IsGrounded = jumpLock <= 0f && HipsHeight <= rig.StandingHipsHeight + groundTolerance;
             GroundNormal = IsGrounded ? hit.normal : Vector3.up;
+            support = IsGrounded && hit.rigidbody != null ? hit.rigidbody.GetComponentInParent<UprightStabilizer>() : null;
             if (IsGrounded) ProbeStep(hips);
         }
 
@@ -136,11 +143,35 @@ namespace Brawler
             for (int i = 0; i < count; i++)
             {
                 // Distance 0 means the cast started inside the collider: no usable surface.
-                if (Hits[i].distance <= 0f || Hits[i].distance >= nearest || rig.Owns(Hits[i].rigidbody)) continue;
+                if (Hits[i].distance <= 0f || Hits[i].distance >= nearest || rig.Owns(Hits[i].rigidbody) || IsNoFloor(Hits[i].rigidbody)) continue;
                 nearest = Hits[i].distance;
                 best = Hits[i];
             }
             return nearest < float.MaxValue;
+        }
+
+        /// <summary>
+        /// Limbs and heads of other fighters, and whatever this fighter holds, are no floor. Otherwise a grabbing arm
+        /// below the hips lifts the victim, and a carried crate lifts its carrier.
+        /// </summary>
+        bool IsNoFloor(Rigidbody body)
+        {
+            if (body == null) return false;
+            if (body.mass < 4f && body.gameObject.layer == rig.Body(BoneId.Hips).gameObject.layer) return true;
+            // Nor is anything that is itself carried upwards: the two would lift each other into the sky.
+            if (body.TryGetComponent(out GrabbableItem item)) return item.Holder != null || body.linearVelocity.y > 0.5f;
+            if (IsNoSupport(body)) return true;
+            return HeldRoot != null && body.transform.IsChildOf(HeldRoot);
+        }
+
+        /// <summary>True for the body of a fighter who is in the air, or who stands on this one, directly or through others.</summary>
+        bool IsNoSupport(Rigidbody body)
+        {
+            UprightStabilizer other = body.GetComponentInParent<UprightStabilizer>();
+            if (other == null) return false;
+            if (!other.IsGrounded) return true;
+            for (int i = 0; i < 4 && other != null && other != this; i++) other = other.support;
+            return other == this;
         }
 
         // ------------------------------------------------------------------ forces
@@ -148,7 +179,7 @@ namespace Brawler
         public void Tick(float dt)
         {
             RagdollState state = controller.State;
-            if (state == RagdollState.KnockedDown) return;
+            if (state == RagdollState.KO) return;
 
             bool rising = state == RagdollState.GettingUp;
             float weight = controller.CurrentMuscleWeight;

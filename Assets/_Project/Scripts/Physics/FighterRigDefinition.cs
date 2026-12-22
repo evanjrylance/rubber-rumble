@@ -84,7 +84,7 @@ namespace Brawler
 
                 // Arms start outside the chest (1.5 cm gap). The forearm capsule includes the mitten hand.
                 s[(int)(left ? BoneId.UpperArm_L : BoneId.UpperArm_R)] =
-                    Capsule(V(0.33f * side, 0.20f, 0f), 1.8f, V(0f, -0.10f, 0f), 0.065f, 0.30f, 1, V(-170f, -70f, -120f), V(60f, 70f, 120f));
+                    Capsule(V(0.33f * side, 0.20f, 0f), 1.8f, V(0f, -0.10f, 0f), 0.065f, 0.30f, 1, V(-145f, -70f, -110f), V(60f, 70f, 110f));
                 s[(int)(left ? BoneId.LowerArm_L : BoneId.LowerArm_R)] =
                     Capsule(V(0.02f * side, -0.21f, 0f), 1.2f, V(0f, -0.13f, 0f), 0.07f, 0.34f, 1, V(-140f, -10f, -5f), V(0f, 10f, 5f));
 

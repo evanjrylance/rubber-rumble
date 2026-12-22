@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ae391ac54c0a49d887bcf09cfc47a72, type: 3}
+  m_Name: HeadbuttStrike
+  m_EditorClassIdentifier: Brawler.Runtime::Brawler.StrikeDataSO
+  Kind: 6
+  Limb: 3
+  LeftSide: 0
+  WindUp: 0.16
+  Active: 0.12
+  Recovery: 0.24
+  ComboWindow: 0
+  BaseDamage: 11
+  MinDamage: 12
+  MaxDamage: 25
+  ReferenceSpeed: 7
+  SpeedPower: 1
+  LimbMultiplier: 1.15
+  Knockback: 110
+  Lift: 0
+  SoftenSeconds: 0.3
+  HitRadius: 0.21
+  MinHitSpeed: 1.5
+  SwingsThrough: 0
+  StaminaCost: 12
+  NeedsStamina: 1
+  DriveSpeed: 8
+  DriveForce: 650
+  MuscleBoost: 1.8
+  AimAt: 3
+  Reach: 0.45
+  LungeSpeed: 3.2
+  AimRange: 1.6
+  AimCone: 50
+  AimTurn: 35
+  MoveScale: 0.4
+  WindUpOffset: {x: 0, y: 0.17, z: -0.1}
+  StrikeOffset: {x: 0, y: 0.12, z: 0.3}
+  Arc: {x: 0, y: 0, z: 0}
+  TorsoLean: 32
+  TorsoTwist: 0
+  LaunchSpeed: 0
+  LaunchTilt: 0

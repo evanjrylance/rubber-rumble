@@ -12,7 +12,7 @@ namespace Brawler
 
         [Tooltip("The fighter this player controls.")]
         public ActiveRagdollController fighter;
-        [Tooltip("Assets/_Project/Input/BrawlerControls")]
+        [Tooltip("Assets/_Project/Input/BrawlerControls. Empty = the shared copy in Resources, with the player's key bindings.")]
         public InputActionAsset actions;
         [Tooltip("Movement is relative to this view. Empty = the main camera.")]
         public Transform view;
@@ -22,6 +22,7 @@ namespace Brawler
 
         void OnEnable()
         {
+            if (actions == null) actions = KeybindManager.Actions;
             InputActionMap map = actions != null ? actions.FindActionMap(MapName) : null;
             if (map == null)
             {
@@ -38,6 +39,7 @@ namespace Brawler
             sprint.Enable();
             jump.Enable();
             jump.performed += LatchJump;
+            OnBound(map);
         }
 
         void OnDisable()
@@ -49,16 +51,30 @@ namespace Brawler
             sprint.Disable();
             jump.Disable();
             move = sprint = jump = null;
-            if (fighter != null) fighter.SetCommand(default);
+            OnUnbound();
+            if (HasTarget) Send(default);
         }
 
+        // ------------------------------------------------------------------ hooks for PlayerInputDriver
+
+        /// <summary>The Fighter map was found and the movement actions are on.</summary>
+        protected virtual void OnBound(InputActionMap map) { }
+        /// <summary>Movement actions are off again. A default command follows.</summary>
+        protected virtual void OnUnbound() { }
+        protected virtual bool HasTarget => fighter != null;
+        /// <summary>Called once per physics step.</summary>
+        protected virtual void Send(FighterCommand command) => fighter.SetCommand(command);
+
+        /// <summary>False while a menu lies over the game: its buttons must not jump or punch once it closes.</summary>
+        protected static bool TakesPresses => Time.timeScale > 0f;
+
         // A press between two physics steps waits here, so no jump gets lost.
-        void LatchJump(InputAction.CallbackContext _) => jumpLatched = true;
+        void LatchJump(InputAction.CallbackContext _) => jumpLatched |= TakesPresses;
 
         void FixedUpdate()
         {
-            if (fighter == null || move == null) return;
-            fighter.SetCommand(new FighterCommand
+            if (!HasTarget || move == null) return;
+            Send(new FighterCommand
             {
                 Move = ToWorld(Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1f)),
                 Sprint = sprint.IsPressed(),

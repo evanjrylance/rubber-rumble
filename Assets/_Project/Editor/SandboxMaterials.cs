@@ -75,7 +75,7 @@ namespace Brawler.EditorTools
             m.SetTexture("_EmissionMap", SaveTexture(name + "_Emission", Size, TextureImporterType.Default, true, () => { Bake(); return emission; }));
             m.SetColor("_EmissionColor", Color.white * glow);
             m.EnableKeyword("_EMISSION");
-            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmission;
         });
 
         static Material LoadOrCreate(string name, Action<Material> configure)

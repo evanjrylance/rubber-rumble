@@ -6,6 +6,21 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Project/Scenes/MainMenu.unity
+    guid: 13cc011f11bc94d95b4c589becd2bea6
+  - enabled: 1
+    path: Assets/_Project/Scenes/Arena_Rooftop.unity
+    guid: fdebede36d8754aec9b72e383cafecf7
+  - enabled: 1
+    path: Assets/_Project/Scenes/Arena_OctagonRing.unity
+    guid: 1df78ec5d39874bd08a0c0ad047a0a56
+  - enabled: 1
+    path: Assets/_Project/Scenes/Arena_SkylineCrane.unity
+    guid: 3d364659e21a3404db36a5b48304d6f8
+  - enabled: 1
     path: Assets/_Project/Scenes/Phase0_RagdollSandbox.unity
     guid: d02fb8a13f32b4327bbaed44db286070
+  - enabled: 1
+    path: Assets/_Project/Scenes/Phase1_CombatSandbox.unity
+    guid: 8086cf47f74d54cac8127af6acd186c8
   m_configObjects: {}
