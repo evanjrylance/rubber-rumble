@@ -51,8 +51,8 @@ namespace Brawler
             return points;
         }
 
-        static float Length(float x, float y) => Mathf.Sqrt(x * x + y * y);
-        static float Edge(float distance) => Mathf.Clamp01(0.5f - distance);
+        internal static float Length(float x, float y) => Mathf.Sqrt(x * x + y * y);
+        internal static float Edge(float distance) => Mathf.Clamp01(0.5f - distance);
 
         static float Soft(float t)
         {
@@ -76,7 +76,7 @@ namespace Brawler
             return inside ? -nearest : nearest;
         }
 
-        static Sprite Get(ref Sprite made, string name, int border, Func<float, float, float> alpha)
+        internal static Sprite Get(ref Sprite made, string name, int border, Func<float, float, float> alpha)
         {
             if (made != null) return made; // a destroyed sprite compares equal to null, so a new session draws it again
             var pixels = new Color32[Size * Size];

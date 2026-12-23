@@ -23,6 +23,7 @@ namespace Brawler
         protected static T Create<T>(UiStack stack) where T : UiScreen
         {
             var screen = UiKit.Fill(UiKit.Empty(typeof(T).Name, stack.transform)).gameObject.AddComponent<T>();
+            if (TouchInput.IsActive) SafeArea.On((RectTransform)screen.transform);
             screen.Stack = stack;
             screen.group = screen.gameObject.AddComponent<CanvasGroup>();
             screen.Build();

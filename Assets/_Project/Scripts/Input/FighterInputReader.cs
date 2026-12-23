@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 namespace Brawler
 {
-    /// <summary>Turns keyboard, gamepad or on-screen stick input into a FighterCommand, relative to the camera.</summary>
+    /// <summary>Turns keyboard, gamepad or touch input into a FighterCommand, relative to the camera.</summary>
     [DefaultExecutionOrder(-50)] // sends the command before the fighter's own physics step
     [DisallowMultipleComponent]
     public class FighterInputReader : MonoBehaviour
@@ -76,9 +76,9 @@ namespace Brawler
             if (!HasTarget || move == null) return;
             Send(new FighterCommand
             {
-                Move = ToWorld(Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1f)),
-                Sprint = sprint.IsPressed(),
-                Jump = jumpLatched
+                Move = ToWorld(Vector2.ClampMagnitude(move.ReadValue<Vector2>() + TouchInput.Stick, 1f)),
+                Sprint = sprint.IsPressed() || TouchInput.Sprint,
+                Jump = jumpLatched | TouchInput.Take(TouchButton.Jump)
             });
             jumpLatched = false;
         }

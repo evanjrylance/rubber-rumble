@@ -27,7 +27,7 @@ namespace Brawler
             shade.rectTransform.offsetMax = new Vector2(1000f, 400f);
 
             SettingsUI settings = SettingsUI.Create(stack);
-            KeybindSettingsUI controls = KeybindSettingsUI.Create(stack);
+            UiScreen controls = TouchInput.IsActive ? TouchControlsUI.Create(stack) : KeybindSettingsUI.Create(stack);
             CustomMatchPage custom = CustomMatchPage.Create(stack, stage);
             stack.Push(TitlePage.Create(stack, stage, custom, controls, settings));
         }
@@ -58,12 +58,13 @@ namespace Brawler
                 bottom = Word("RUMBLE", UiKit.Coral, -214f, -2.5f);
                 club = UiKit.Place(UiKit.Tag(transform, "VINYL TOY FIGHT CLUB", 30f, UiKit.Teal, 1.5f), UiKit.TopLeft, new Vector2(110f, -400f), new Vector2(470f, 58f));
 
-                buttons = new ToyButton[5];
+                bool phone = TouchInput.IsActive; // phone apps have no Quit, which leaves room for bigger buttons
+                buttons = new ToyButton[phone ? 4 : 5];
                 Button(0, "Quick Play", UiKit.Yellow, -482f, 540f, 116f, 54f, QuickPlay);
-                Button(1, "Custom Match", UiKit.Coral, -616f, 480f, 84f, 40f, null);
-                Button(2, "Controls", UiKit.Blue, -716f, 440f, 84f, 40f, null);
-                Button(3, "Settings", UiKit.Teal, -816f, 400f, 84f, 40f, null);
-                Button(4, "Quit", UiKit.PlumLight, -916f, 360f, 84f, 40f, Quit);
+                Button(1, "Custom Match", UiKit.Coral, phone ? -622f : -616f, 480f, phone ? 112f : 84f, 40f, null);
+                Button(2, "Controls", UiKit.Blue, phone ? -752f : -716f, 440f, phone ? 112f : 84f, 40f, null);
+                Button(3, "Settings", UiKit.Teal, phone ? -882f : -816f, 400f, phone ? 112f : 84f, 40f, null);
+                if (!phone) Button(4, "Quit", UiKit.PlumLight, -916f, 360f, 84f, 40f, Quit);
                 First = buttons[0];
 
                 hint = UiKit.Label(transform, "", 26f, UiKit.Cream, TextAlignmentOptions.Right, true);
@@ -100,7 +101,7 @@ namespace Brawler
 
             void Refresh()
             {
-                if (hint != null) hint.text = KeybindManager.UsingGamepad ? "Stick: choose    A: select    B: back" : "Arrows or mouse: choose    Enter: select    Esc: back";
+                if (hint != null) hint.text = TouchInput.IsActive && !KeybindManager.UsingGamepad ? "" : KeybindManager.UsingGamepad ? "Stick: choose    A: select    B: back" : "Arrows or mouse: choose    Enter: select    Esc: back";
             }
 
             static void QuickPlay() => GameFlow.StartMatch(new MatchSetup { Arena = GameFlow.RandomArena() });

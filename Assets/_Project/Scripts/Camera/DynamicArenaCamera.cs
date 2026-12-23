@@ -12,6 +12,7 @@ namespace Brawler
     [RequireComponent(typeof(Camera))]
     public class DynamicArenaCamera : MonoBehaviour
     {
+        const float ThumbRoom = 0.88f; // on a phone thumbs cover the sides, so fighters stay nearer the middle
         const float CloseUpDelay = 0.9f; // the last elimination is seen before the camera turns to the winner
 
         readonly ArenaFraming framing = new ArenaFraming();
@@ -110,7 +111,7 @@ namespace Brawler
             if (snapPending && FighterCombat.All.Count > 0)
             {
                 snapPending = false;
-                framing.Snap(view.aspect, 1.35f);
+                framing.Snap(Aspect, 1.35f);
             }
 
             float real = Time.timeScale == 0f ? 0f : Time.unscaledDeltaTime;
@@ -121,11 +122,13 @@ namespace Brawler
             }
             // In slow motion the camera keeps some speed of its own, in a hitstop it freezes with the fighters.
             float dt = HitstopService.IsActive ? Time.deltaTime : real * Mathf.Lerp(0.5f, 1f, Time.timeScale);
-            framing.Step(dt, real, view.aspect, GameSettings.ScreenShake);
+            framing.Step(dt, real, Aspect, GameSettings.ScreenShake);
 
             transform.SetPositionAndRotation(framing.Eye + framing.Rotation * framing.ShakeOffset, framing.Rotation * Quaternion.Euler(framing.ShakeAngles));
             view.fieldOfView = framing.FieldOfView;
         }
+
+        float Aspect => TouchInput.IsActive ? view.aspect * ThumbRoom : view.aspect;
 
         void ReadArena()
         {

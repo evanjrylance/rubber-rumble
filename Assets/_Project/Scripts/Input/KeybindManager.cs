@@ -435,8 +435,10 @@ namespace Brawler
         internal static void PollDevice()
         {
             Gamepad pad = Gamepad.current;
-            bool now = UsingGamepad;
-            if (Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame) now = false;
+            bool now = UsingGamepad, touched = Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame;
+            if (touched) TouchInput.NoticeTouch();
+            if (touched) now = false;
+            else if (Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame) now = false;
             else if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) now = false;
             else if (pad != null && !now)
                 now = pad.leftStick.ReadValue().sqrMagnitude > 0.25f || pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame

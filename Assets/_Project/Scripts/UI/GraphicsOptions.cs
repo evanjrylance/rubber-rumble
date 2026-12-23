@@ -62,6 +62,18 @@ namespace Brawler
             pipeline.shadowDistance = shadowDistance * (quality == 0 ? 0.7f : 1f);
             pipeline.mainLightShadowmapResolution = quality == 0 ? Mathf.Min(1024, shadowResolution) : shadowResolution;
             pipeline.shadowCascadeCount = quality == 0 ? 1 : cascades;
+            if (Application.isMobilePlatform) SwitchOcclusion(quality == 2);
+        }
+
+        /// <summary>The contact shadows read the whole picture several times, which phones are slow at.</summary>
+        static void SwitchOcclusion(bool on)
+        {
+            foreach (ScriptableRendererData renderer in pipeline.rendererDataList)
+            {
+                if (renderer == null) continue;
+                foreach (ScriptableRendererFeature feature in renderer.rendererFeatures)
+                    if (feature is ScreenSpaceAmbientOcclusion) feature.SetActive(on);
+            }
         }
 
         static void Restore()
@@ -82,14 +94,15 @@ namespace Brawler
                 shownVSync = GameSettings.VSync;
                 shownCap = GameSettings.FrameCap;
                 QualitySettings.vSyncCount = shownVSync ? 1 : 0;
-                Application.targetFrameRate = shownCap > 0 ? shownCap : -1;
+                // A browser paces the game itself. An iPhone would stay at 30 without a number.
+                Application.targetFrameRate = shownCap > 0 && Application.platform != RuntimePlatform.WebGLPlayer ? shownCap : -1;
             }
 
             Vector2Int size = GameSettings.Resolution;
             bool fullscreen = GameSettings.Fullscreen;
             bool changed = size.x != shownWidth || size.y != shownHeight || fullscreen != shownFullscreen;
             // At the start the player settings already opened a window. Only a choice the player made overrules it.
-            if (!Application.isEditor && (first ? size.x > 0 : changed))
+            if (!Application.isEditor && !Application.isMobilePlatform && (first ? size.x > 0 : changed))
             {
                 FullScreenMode mode = fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
                 if (size.x > 0) Screen.SetResolution(size.x, size.y, mode);
@@ -106,8 +119,14 @@ namespace Brawler
         public static void ApplyToCameras()
         {
             bool on = GameSettings.PostProcessing;
-            for (int i = Camera.allCamerasCount - 1; i >= 0; i--)
-                if (Camera.allCameras[i].cameraType == CameraType.Game) Camera.allCameras[i].GetUniversalAdditionalCameraData().renderPostProcessing = on;
+            foreach (Camera camera in Camera.allCameras)
+            {
+                if (camera.cameraType != CameraType.Game) continue;
+                UniversalAdditionalCameraData data = camera.GetUniversalAdditionalCameraData();
+                data.renderPostProcessing = on;
+                // Phones smooth edges almost for free with multisampling, so the slower second pass goes.
+                if (Application.isMobilePlatform) data.antialiasing = AntialiasingMode.None;
+            }
         }
     }
 }

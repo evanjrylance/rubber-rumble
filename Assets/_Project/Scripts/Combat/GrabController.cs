@@ -95,6 +95,8 @@ namespace Brawler
         /// <summary>Hands on a fighter, a loose prop or scenery. Carrying an item leaves the fighter free to move and defend.</summary>
         public bool IsWrestling => IsGrabbing && HeldItem == null;
         public bool IsLifting => lift > 0.15f;
+        /// <summary>0 = in front of the chest, 1 = overhead.</summary>
+        public float LiftAmount => lift;
         /// <summary>In the air in someone else's hands.</summary>
         public bool IsCarried => carriedSteps > 0;
         public FighterCombat HeldFighter =>

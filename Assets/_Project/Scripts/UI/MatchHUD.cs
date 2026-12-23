@@ -11,11 +11,11 @@ namespace Brawler
     [DisallowMultipleComponent]
     public class MatchHUD : MonoBehaviour
     {
-        const float CardGap = 16f, MashPulse = 9f;
+        const float TouchCardScale = 0.7f, CardGap = 16f, MashPulse = 9f;
 
         readonly List<FighterCard> cards = new List<FighterCard>();
         MatchManager match;
-        RectTransform canvas;
+        RectTransform canvas, safe; // the whole screen, and the part without notch and home bar
         UiStack menus;
         GameObject dim;
         PauseMenuUI pausePage;
@@ -23,10 +23,12 @@ namespace Brawler
         KillFeedView feed;
         MatchMarkers markers;
         ControlHints hints;
+        TouchPad pad;
+        PlayerInputDriver driver;
         InputAction pause;
 
         TMP_Text clockTitle, clockText, mashText, heldText;
-        RectTransform mash, held;
+        RectTransform mash, held, playerCard;
         GrabbableItem heldItem;
         float scaleBeforePause = 1f;
         int shownSecond = -1;
@@ -39,16 +41,17 @@ namespace Brawler
         void Awake()
         {
             canvas = UiKit.Canvas("HUD", transform, 10);
+            safe = SafeArea.Create("Safe", canvas);
             markers = new MatchMarkers(transform);
             BuildClock();
             BuildPrompts();
-            feed = new KillFeedView(canvas);
+            feed = new KillFeedView(safe);
             banner = new MatchBanner(canvas);
 
             menus = UiStack.Create("Match Menus", transform, 50);
             dim = UiKit.Dim(menus.transform, 0.72f).gameObject;
             dim.SetActive(false);
-            KeybindSettingsUI controls = KeybindSettingsUI.Create(menus);
+            UiScreen controls = TouchInput.IsActive ? TouchControlsUI.Create(menus) : KeybindSettingsUI.Create(menus);
             pausePage = PauseMenuUI.Create(menus, controls, SettingsUI.Create(menus));
 
             if (KeybindManager.Actions != null)
@@ -57,6 +60,7 @@ namespace Brawler
                 pause?.Enable();
             }
             KeybindManager.Changed += RefreshKeys;
+            CombatEvents.OnStrikeHit += FeelHit;
             match = MatchManager.Current;
             if (match == null) return;
             match.PhaseChanged += OnPhase;
@@ -71,6 +75,7 @@ namespace Brawler
         {
             pause?.Disable();
             KeybindManager.Changed -= RefreshKeys;
+            CombatEvents.OnStrikeHit -= FeelHit;
             GrabbableItem.SetHighlight(null);
             Cursor.visible = true;
             Cursor.lockState = CursorLockMode.None;
@@ -88,15 +93,16 @@ namespace Brawler
 
         void BuildClock()
         {
-            RectTransform plate = UiKit.Box("Clock", canvas, UiKit.Fade(UiKit.PlumDark, 0.9f), 28f).rectTransform;
-            UiKit.Place(plate, UiKit.Top, new Vector2(0f, -20f), new Vector2(250f, 96f));
+            RectTransform plate = UiKit.Box("Clock", safe, UiKit.Fade(UiKit.PlumDark, 0.9f), 28f).rectTransform;
+            if (TouchInput.IsActive) UiKit.Place(plate, UiKit.TopLeft, new Vector2(20f, -16f), new Vector2(230f, 96f)); // the cards need the middle
+            else UiKit.Place(plate, UiKit.Top, new Vector2(0f, -20f), new Vector2(250f, 96f));
             clockTitle = UiKit.Place(UiKit.Label(plate, "", 25f, UiKit.Lilac), UiKit.Top, new Vector2(0f, -8f), new Vector2(226f, 32f));
             clockText = UiKit.Place(UiKit.Label(plate, "0:00", 46f, UiKit.Cream), UiKit.Bottom, new Vector2(0f, 6f), new Vector2(226f, 52f));
         }
 
         void BuildPrompts()
         {
-            mash = UiKit.Empty("Mash", canvas);
+            mash = UiKit.Empty("Mash", safe);
             UiKit.Place(mash, UiKit.Bottom, new Vector2(0f, 262f), new Vector2(760f, 150f));
             TMP_Text shout = UiKit.Label(mash, "MASH!", 104f, UiKit.Yellow, TextAlignmentOptions.Center, true);
             UiKit.Place(shout, UiKit.Top, Vector2.zero, new Vector2(600f, 104f));
@@ -104,7 +110,7 @@ namespace Brawler
             UiKit.Place(mashText, UiKit.Bottom, Vector2.zero, new Vector2(760f, 42f));
             mash.gameObject.SetActive(false);
 
-            held = UiKit.Box("Held", canvas, UiKit.Yellow, 24f).rectTransform;
+            held = UiKit.Box("Held", safe, UiKit.Yellow, 24f).rectTransform;
             heldText = UiKit.Fill(UiKit.Label(held, "", 26f, UiKit.Ink), 18f, 0f, 18f);
             held.gameObject.SetActive(false);
         }
@@ -112,21 +118,33 @@ namespace Brawler
         void BuildCards()
         {
             ready = true;
+            bool touch = TouchInput.IsActive;
+            RectTransform row = safe;
+            if (touch)
+            {
+                row = UiKit.Place(UiKit.Empty("Cards", safe), UiKit.Top, new Vector2(0f, -16f), new Vector2(1600f, FighterCard.Height));
+                row.localScale = Vector3.one * TouchCardScale;
+            }
             int count = match.Entrants.Count;
             float step = FighterCard.Width + CardGap;
             for (int i = 0; i < count; i++)
             {
                 MatchEntrant e = match.Entrants[i];
-                var card = new FighterCard(canvas, e, match.Setup);
+                var card = new FighterCard(row, e, match.Setup);
                 float x = (i - (count - 1) * 0.5f) * step;
                 card.Place(x, i * 0.08f);
                 cards.Add(card);
                 markers.Add(e);
-                if (e.IsPlayer) UiKit.Place(held, UiKit.Bottom, new Vector2(x, 24f + FighterCard.Height + 14f), new Vector2(420f, 48f));
+                if (e.IsPlayer && touch)
+                {
+                    UiKit.Place(held, UiKit.Top, new Vector2(x * TouchCardScale, -30f - FighterCard.Height * TouchCardScale), new Vector2(340f, 48f));
+                    playerCard = card.Root;
+                }
+                else if (e.IsPlayer) UiKit.Place(held, UiKit.Bottom, new Vector2(x, 24f + FighterCard.Height + 14f), new Vector2(420f, 48f));
             }
             // The banner and the prompts stay in front of the cards.
             mash.SetAsLastSibling();
-            if (match.Player != null && ControlHints.AreDue) hints = new ControlHints(canvas);
+            if (match.Player != null && ControlHints.AreDue) hints = new ControlHints(safe);
             RefreshKeys();
             GraphicsOptions.ApplyToCameras();
         }
@@ -195,6 +213,7 @@ namespace Brawler
             float dt = Time.unscaledDeltaTime;
             UpdatePause();
             UpdateCursor();
+            UpdatePad();
             if (paused || finished) return;
 
             banner.Tick(dt);
@@ -235,6 +254,7 @@ namespace Brawler
                 mashing = prompt;
                 mash.gameObject.SetActive(prompt);
             }
+            if (pad != null) pad.Mashing = prompt;
             if (prompt)
             {
                 float size = 1f + 0.07f * Mathf.Sin(Time.unscaledTime * MashPulse * 2f);
@@ -287,7 +307,8 @@ namespace Brawler
         void RefreshKeys()
         {
             if (!ready) return;
-            mashText.text = KeybindManager.DisplayName("Jab") + "  " + KeybindManager.DisplayName("Cross") + "  " + KeybindManager.DisplayName("Jump") + (mashingFree ? "  to break free" : "  to wake up");
+            if (OnTouch) mashText.text = mashingFree ? "Tap anywhere to break free" : "Tap anywhere to wake up";
+            else mashText.text = KeybindManager.DisplayName("Jab") + "  " + KeybindManager.DisplayName("Cross") + "  " + KeybindManager.DisplayName("Jump") + (mashingFree ? "  to break free" : "  to wake up");
             hints?.Refresh();
             RefreshHeld();
         }
@@ -296,7 +317,35 @@ namespace Brawler
         {
             if (heldItem == null) return;
             string name = heldItem.Data != null && !string.IsNullOrEmpty(heldItem.Data.DisplayName) ? heldItem.Data.DisplayName : heldItem.Item.ToString();
-            heldText.text = name + "   [" + KeybindManager.DisplayName("Lift") + "] throw";
+            if (OnTouch) heldText.text = name;
+            else heldText.text = name + "   [" + KeybindManager.DisplayName("Lift") + "] throw";
+        }
+
+        // ------------------------------------------------------------------ touch
+
+        static bool OnTouch => TouchInput.IsActive && !KeybindManager.UsingGamepad;
+
+        /// <summary>The pad is there while the player can use it and no gamepad took over.</summary>
+        void UpdatePad()
+        {
+            bool wanted = OnTouch && ready && match.Player != null && !paused && !finished && !GameFlow.IsBusy;
+            if (pad == null)
+            {
+                if (!wanted) return;
+                pad = TouchPad.Create(transform);
+                pad.PauseTapped += Pause;
+                pad.TauntArea = playerCard;
+            }
+            pad.Show(wanted);
+            FighterCombat fighter = match.Player != null ? match.Player.Fighter : null;
+            if (driver == null && fighter != null) fighter.TryGetComponent(out driver);
+            pad.ShowStage(driver != null ? driver.TouchStage : GrabStage.Grab);
+        }
+
+        void FeelHit(HitInfo hit)
+        {
+            FighterCombat player = match != null && match.Player != null ? match.Player.Fighter : null;
+            if (player != null && OnTouch && (hit.Attacker == player || hit.Target == player)) TouchHaptics.Hit(hit.Damage);
         }
 
         // ------------------------------------------------------------------ pause
@@ -338,6 +387,7 @@ namespace Brawler
         // The mouse punches, so the pointer stays inside the window and out of the picture during a fight.
         void UpdateCursor()
         {
+            if (TouchInput.IsActive) return;
             bool free = menus.IsOpen || match.Player == null;
             if (Cursor.visible == free) return;
             Cursor.visible = free;

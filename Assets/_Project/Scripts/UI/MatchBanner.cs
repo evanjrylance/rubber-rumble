@@ -27,8 +27,8 @@ namespace Brawler
             RectTransform band = UiKit.Empty("Band", canvas);
             band.anchorMin = UiKit.Left;
             band.anchorMax = UiKit.Right;
-            band.offsetMin = new Vector2(-120f, 20f);
-            band.offsetMax = new Vector2(120f, 260f);
+            band.offsetMin = new Vector2(-400f, 20f);
+            band.offsetMax = new Vector2(400f, 260f);
             band.localRotation = Quaternion.Euler(0f, 0f, 1.5f);
             Flat(band, UiKit.Fade(UiKit.PlumDark, 0.94f), 0f, 1f, 14f);
             upper = Flat(band, UiKit.Yellow, 1f, 1f, 7f);

@@ -45,7 +45,7 @@ namespace Brawler
             strip.offsetMax = new Vector2(-6f, 44f);
             int slots = Mathf.Clamp(stocks ? setup.Stocks : setup.RoundsToWin, 1, 5);
             float pipSpace = slots * 22f + 14f;
-            TMP_Text name = UiKit.Label(strip, entrant.Name, 24f, UiKit.TextOn(entrant.Color), TextAlignmentOptions.Left);
+            TMP_Text name = UiKit.Label(strip, TouchInput.IsActive && entrant.IsPlayer ? "YOU" : entrant.Name, TouchInput.IsActive ? 34f : 24f, UiKit.TextOn(entrant.Color), TextAlignmentOptions.Left);
             UiKit.Fill(name, 16f, 0f, pipSpace);
             pips = new Image[slots];
             for (int i = 0; i < slots; i++)
@@ -92,9 +92,10 @@ namespace Brawler
 
         public void Place(float x, float wait)
         {
-            UiKit.Place(Root, UiKit.Bottom, new Vector2(x, 24f), new Vector2(Width, Height));
+            bool top = TouchInput.IsActive; // thumbs cover the lower edge of a phone
+            UiKit.Place(Root, top ? UiKit.Top : UiKit.Bottom, new Vector2(x, top ? 0f : 24f), new Vector2(Width, Height));
             card.Home = Root.anchoredPosition;
-            card.SlideFrom(new Vector2(0f, -260f), wait);
+            card.SlideFrom(new Vector2(0f, top ? 300f : -260f), wait);
         }
 
         public void Cheer()

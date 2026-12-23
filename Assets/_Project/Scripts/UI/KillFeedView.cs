@@ -21,6 +21,11 @@ namespace Brawler
 
         public KillFeedView(RectTransform canvas)
         {
+            if (TouchInput.IsActive) // smaller, between the pause button and the thumb
+            {
+                canvas = UiKit.Place(UiKit.Empty("Kill Feed", canvas), UiKit.TopRight, new Vector2(0f, -118f), Vector2.zero);
+                canvas.localScale = Vector3.one * 0.72f;
+            }
             for (int i = 0; i < Lines; i++)
             {
                 var line = new Line();

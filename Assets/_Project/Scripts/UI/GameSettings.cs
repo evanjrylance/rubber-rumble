@@ -9,8 +9,8 @@ namespace Brawler
         const string Prefix = "Brawler.";
 
         static float master = 0.8f, music = 0.6f, effects = 0.9f, shake = 1f;
-        static int quality = 2, frameCap = 60, width, height;
-        static bool postProcessing = true, vSync = true, fullscreen;
+        static int quality = 2, frameCap = 60, width, height, touchSize = 1;
+        static bool postProcessing = true, vSync = true, fullscreen, leftHanded, vibration = true;
         static bool loaded;
 
         /// <summary>Any value changed.</summary>
@@ -30,6 +30,12 @@ namespace Brawler
         /// <summary>Frames per second without vsync. 0 = no limit.</summary>
         public static int FrameCap { get { Load(); return frameCap; } set => Set("FrameCap", ref frameCap, Mathf.Max(0, value)); }
         public static bool Fullscreen { get { Load(); return fullscreen; } set => Set("Fullscreen", ref fullscreen, value); }
+        /// <summary>Touch buttons: 0 = small, 1 = medium, 2 = large.</summary>
+        public static int TouchSize { get { Load(); return touchSize; } set => Set("TouchSize", ref touchSize, Mathf.Clamp(value, 0, 2)); }
+        /// <summary>Joystick on the right, buttons on the left.</summary>
+        public static bool LeftHanded { get { Load(); return leftHanded; } set => Set("LeftHanded", ref leftHanded, value); }
+        /// <summary>The phone ticks when buttons and hits land.</summary>
+        public static bool Vibration { get { Load(); return vibration; } set => Set("Vibration", ref vibration, value); }
         /// <summary>Zero = never chosen, the window stays as it is.</summary>
         public static Vector2Int Resolution
         {
@@ -83,11 +89,14 @@ namespace Brawler
             music = Mathf.Clamp01(PlayerPrefs.GetFloat(Prefix + "Music", 0.6f));
             effects = Mathf.Clamp01(PlayerPrefs.GetFloat(Prefix + "Effects", 0.9f));
             shake = Mathf.Clamp01(PlayerPrefs.GetFloat(Prefix + "Shake", 1f));
-            quality = Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "Quality", 2), 0, 2);
+            quality = Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "Quality", Application.isMobilePlatform ? 1 : 2), 0, 2);
             postProcessing = PlayerPrefs.GetInt(Prefix + "PostProcessing", 1) != 0;
             vSync = PlayerPrefs.GetInt(Prefix + "VSync", 1) != 0;
             frameCap = Mathf.Max(0, PlayerPrefs.GetInt(Prefix + "FrameCap", 60));
             fullscreen = PlayerPrefs.GetInt(Prefix + "Fullscreen", 0) != 0;
+            touchSize = Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "TouchSize", 1), 0, 2);
+            leftHanded = PlayerPrefs.GetInt(Prefix + "LeftHanded", 0) != 0;
+            vibration = PlayerPrefs.GetInt(Prefix + "Vibration", 1) != 0;
             width = PlayerPrefs.GetInt(Prefix + "Width", 0);
             height = PlayerPrefs.GetInt(Prefix + "Height", 0);
         }

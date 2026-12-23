@@ -8,7 +8,10 @@ namespace Brawler
     /// <summary>Things that follow fighters on screen: the P1 arrow with a ring on the floor, and arrows to fighters outside the view. Has its own canvas, because it moves all the time.</summary>
     sealed class MatchMarkers
     {
-        const float SideMargin = 78f, TopMargin = 150f, BottomMargin = 270f; // the bottom belongs to the fighter cards
+        // The fighter cards lie at the bottom, on a phone at the top. A phone also has a notch.
+        static float SideMargin => TouchInput.IsActive ? 230f : 78f;
+        static float TopMargin => TouchInput.IsActive ? 230f : 150f;
+        static float BottomMargin => TouchInput.IsActive ? 120f : 270f;
         const float HeadRoom = 0.42f; // metres above the head
 
         sealed class Arrow

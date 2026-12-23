@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
 using UnityEngine;
@@ -142,7 +143,8 @@ namespace Brawler
             watch = new FighterMotionWatch(this);
             ReadSettings();
             wantedTrack = "menu";
-            new Thread(RenderAll) { IsBackground = true, Priority = System.Threading.ThreadPriority.BelowNormal, Name = "Sound synthesis" }.Start();
+            if (Application.platform == RuntimePlatform.WebGLPlayer) StartCoroutine(RenderInTurns()); // a web page has no threads
+            else new Thread(RenderAll) { IsBackground = true, Priority = System.Threading.ThreadPriority.BelowNormal, Name = "Sound synthesis" }.Start();
         }
 
         AudioSource NewSource(string label, bool spatial)
@@ -233,6 +235,23 @@ namespace Brawler
             }
         }
 
+        /// <summary>Without threads: one missing sound per frame, music only when there is no recording.</summary>
+        IEnumerator RenderInTurns()
+        {
+            for (int i = 0; i < SoundBank.Count; i++)
+            {
+                if (recorded[i]) continue;
+                yield return null;
+                RenderSound(i);
+            }
+            var made = (bool[])recordedTrack.Clone();
+            for (int i = 0; i < made.Length; i++)
+            {
+                yield return null;
+                RenderTrack(made, MusicComposer.Tracks[i]);
+            }
+        }
+
         void RenderSound(int sound)
         {
             if (recorded[sound]) return;
@@ -279,10 +298,14 @@ namespace Brawler
             while (nextPrepared < recorded.Length && !recorded[nextPrepared]) nextPrepared++;
             if (nextPrepared >= recorded.Length) return;
             var sound = (Sfx)nextPrepared;
+            // A web page decodes its sounds in the background.
+            foreach (AudioClip raw in SoundFiles.Recordings(sound))
+                if (raw.loadState == AudioDataLoadState.Loading) return;
             var ready = new List<AudioClip>();
             foreach (AudioClip raw in SoundFiles.Recordings(sound))
             {
                 AudioClip clip = SoundFiles.Prepare(sound, raw);
+                if (clip == null && Application.platform == RuntimePlatform.WebGLPlayer) clip = raw; // unpolished is better than silent
                 if (clip != null) ready.Add(clip);
             }
             if (ready.Count == 0) Debug.LogWarning("The recordings of " + sound + " cannot be read. Reimport Resources/Audio.");

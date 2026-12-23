@@ -21,6 +21,7 @@ namespace Brawler
 
         InputAction jab, cross, overhand, frontKick, roundhouse, headbutt, dodge, taunt;
         InputAction block, grabLeft, grabRight, lift;
+        readonly TouchMoves touch = new TouchMoves();
         float jabHeld, crossHeld;
         bool inputEnabled = true;
         Press pressed; // since the last physics step, so no press gets lost
@@ -34,6 +35,9 @@ namespace Brawler
                 fighter = value != null ? value.Controller : null;
             }
         }
+
+        /// <summary>What the next tap on the touch grab button does.</summary>
+        public GrabStage TouchStage => touch.Stage;
 
         public bool InputEnabled
         {
@@ -101,6 +105,7 @@ namespace Brawler
         {
             pressed = Press.None;
             jabHeld = crossHeld = 0f;
+            touch.Reset();
         }
 
         protected override void Send(FighterCommand command)
@@ -112,7 +117,7 @@ namespace Brawler
                 return;
             }
             if (HeldLong(jab, ref jabHeld) | HeldLong(cross, ref crossHeld)) pressed |= Press.Overhand;
-            combat.SetCommand(new CombatCommand
+            var next = new CombatCommand
             {
                 Move = command.Move,
                 Sprint = command.Sprint,
@@ -129,7 +134,9 @@ namespace Brawler
                 GrabLeft = Held(grabLeft),
                 GrabRight = Held(grabRight),
                 Lift = Held(lift)
-            });
+            };
+            if (TouchInput.IsActive) touch.Apply(ref next, combat, Time.fixedDeltaTime);
+            combat.SetCommand(next);
             pressed = Press.None;
         }
 

@@ -1,7 +1,7 @@
 {
   "name": "Brawler.Tests.PlayMode",
   "rootNamespace": "Brawler.Tests",
-  "references": ["Brawler.Runtime", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+  "references": ["Brawler.Runtime", "UnityEngine.UI", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
   "includePlatforms": [],
   "overrideReferences": true,
   "precompiledReferences": ["nunit.framework.dll"],

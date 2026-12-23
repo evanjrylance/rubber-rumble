@@ -44,7 +44,12 @@ namespace Brawler
 
             list = UiKit.Panel("Keys", transform, UiKit.PlumDark, 48f);
             UiKit.Place(UiKit.RootOf(list), UiKit.Middle, new Vector2(Side, 0f), new Vector2(600f, 690f));
-            UiKit.Place(UiKit.Tag(list, "YOUR KEYS", 44f, UiKit.Teal, 2f), UiKit.Top, UiKit.Middle, new Vector2(0f, 6f), new Vector2(360f, 80f));
+            UiKit.Place(UiKit.Tag(list, TouchInput.IsActive ? "MOVES" : "YOUR KEYS", 44f, UiKit.Teal, 2f), UiKit.Top, UiKit.Middle, new Vector2(0f, 6f), new Vector2(360f, 80f));
+            if (TouchInput.IsActive)
+            {
+                TouchControlsUI.FillList(list, 72f, 52f, 27f, 36f);
+                return;
+            }
             for (int i = 0; i < keys.Length; i++)
             {
                 float y = -66f - i * RowHeight;
@@ -63,7 +68,7 @@ namespace Brawler
 
         protected override void OnShown(bool opened)
         {
-            for (int i = 0; i < keys.Length; i++) // also after a visit to the controls page
+            for (int i = 0; i < keys.Length && keys[i] != null; i++) // also after a visit to the controls page
                 keys[i].text = KeybindManager.DisplayName(Keys[i, 1]) + (Keys[i, 2] != null ? "  /  " + KeybindManager.DisplayName(Keys[i, 2]) : "");
             if (!opened) return;
             UiMotion.On(UiKit.RootOf(panel)).Pop();
