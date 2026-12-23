@@ -54,8 +54,8 @@ namespace Brawler
 
             protected override void Build()
             {
-                top = Word("RUBBER", UiKit.Yellow, -64f, 4f);
-                bottom = Word("RUMBLE", UiKit.Coral, -214f, -2.5f);
+                top = Word("FLOP", UiKit.Yellow, -64f, 4f, 190f);
+                bottom = Word("STOMPERS", UiKit.Coral, -214f, -2.5f, 125f);
                 club = UiKit.Place(UiKit.Tag(transform, "VINYL TOY FIGHT CLUB", 30f, UiKit.Teal, 1.5f), UiKit.TopLeft, new Vector2(110f, -400f), new Vector2(470f, 58f));
 
                 bool phone = TouchInput.IsActive; // phone apps have no Quit, which leaves room for bigger buttons
@@ -71,9 +71,9 @@ namespace Brawler
                 UiKit.Place(hint, UiKit.BottomRight, new Vector2(-48f, 30f), new Vector2(760f, 40f));
             }
 
-            RectTransform Word(string text, Color color, float y, float tilt)
+            RectTransform Word(string text, Color color, float y, float tilt, float size)
             {
-                TMP_Text word = UiKit.Label(transform, text, 170f, color, TextAlignmentOptions.Left, true);
+                TMP_Text word = UiKit.Label(transform, text, size, color, TextAlignmentOptions.Left, true);
                 UiKit.Place(word, UiKit.TopLeft, UiKit.Left, new Vector2(96f, y - 75f), new Vector2(860f, 170f));
                 word.rectTransform.localRotation = Quaternion.Euler(0f, 0f, tilt);
                 UiMotion.On(word).TiltTo(tilt, true);

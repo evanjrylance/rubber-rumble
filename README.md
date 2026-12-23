@@ -1,4 +1,4 @@
-# Rubber Rumble
+# Flopstompers
 
 **A goofy 3D ragdoll arena brawler made in Unity.** You fight up to four AI opponents, and every punch, throw and fall is driven by real physics. Knock everyone out of the arena and be the last one standing.
 
@@ -20,8 +20,8 @@
 
 | | |
 |---|---|
-| ![Main menu](Screenshots/1_main_menu.png) | ![Rooftop Rumble](Screenshots/2_rooftop.png) |
-| ![Skyline Crane](Screenshots/4_skyline_crane.png) | ![Results screen](Screenshots/6_results.png) |
+| ![Rooftop Rumble](Screenshots/2_rooftop.png) | ![Skyline Crane](Screenshots/4_skyline_crane.png) |
+| ![Pause menu](Screenshots/5_pause_menu.png) | ![Results screen](Screenshots/6_results.png) |
 
 ## Built with
 

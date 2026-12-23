@@ -14,7 +14,7 @@ namespace Brawler.EditorTools
     /// </summary>
     public static class GameBuilder
     {
-        const string ProductName = "Ragdoll Brawler", CompanyName = "Ragdoll Brawler", Identifier = "com.ragdollbrawler.game";
+        const string ProductName = "Flopstompers", CompanyName = "Flopstompers", Identifier = "com.flopstompers.game";
         const string AppPath = "Builds/" + ProductName + ".app";
         const string WebPath = "Builds/iPhone Web", XcodePath = "Builds/iPhone Xcode";
         const int WindowWidth = 1600, WindowHeight = 900;

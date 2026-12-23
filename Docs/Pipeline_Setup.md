@@ -3,14 +3,14 @@
 Everything needed to open the project, make a model in Blender and get it into the game. The commands are for the Terminal app and assume you are in the project folder:
 
 ```bash
-cd ~/path/to/RagdollBrawler
+cd ~/path/to/this-project
 ```
 
 ## 1. Install Unity and open the project
 
 1. Install [Unity Hub](https://unity.com/download) and sign in. The free Personal licence is enough.
 2. In Hub, open **Installs > Install Editor** and pick a **Unity 6.7 LTS (6000.7)** version.
-3. Open **Projects > Add > Add project from disk** and choose the `RagdollBrawler` folder.
+3. Open **Projects > Add > Add project from disk** and choose the project folder.
 4. Open it. The first import takes several minutes because Unity downloads the packages in `Packages/manifest.json`.
 5. The project builds its render settings, muscle profiles, strikes and test scenes by itself. If it does not, use the menu **Brawler > Setup Project**.
 6. Open `Assets/_Project/Scenes/Phase0_RagdollSandbox.unity` (ragdoll) or `Phase1_CombatSandbox.unity` (combat) and press Play. **Brawler > Build Combat Sandbox** rebuilds the second one.
