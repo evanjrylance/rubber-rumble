@@ -42,14 +42,19 @@ namespace Brawler
             Button(4, "Main Menu", UiKit.PlumLight, GameFlow.ToMenu);
             First = buttons[0];
 
-            list = UiKit.Panel("Keys", transform, UiKit.PlumDark, 48f);
-            UiKit.Place(UiKit.RootOf(list), UiKit.Middle, new Vector2(Side, 0f), new Vector2(600f, 690f));
-            UiKit.Place(UiKit.Tag(list, TouchInput.IsActive ? "MOVES" : "YOUR KEYS", 44f, UiKit.Teal, 2f), UiKit.Top, UiKit.Middle, new Vector2(0f, 6f), new Vector2(360f, 80f));
             if (TouchInput.IsActive)
             {
-                TouchControlsUI.FillList(list, 72f, 52f, 27f, 36f);
+                // Bigger letters for a small screen
+                list = UiKit.Panel("Moves", transform, UiKit.PlumDark, 48f);
+                UiKit.Place(UiKit.RootOf(panel), UiKit.Middle, new Vector2(-490f, 0f), new Vector2(600f, 690f));
+                UiKit.Place(UiKit.RootOf(list), UiKit.Middle, new Vector2(320f, 0f), new Vector2(940f, 780f));
+                UiKit.Place(UiKit.Tag(list, "MOVES", 48f, UiKit.Teal, 2f), UiKit.Top, UiKit.Middle, new Vector2(0f, 6f), new Vector2(320f, 84f));
+                TouchControlsUI.FillList(list, 72f, 61f, 36f, 44f);
                 return;
             }
+            list = UiKit.Panel("Keys", transform, UiKit.PlumDark, 48f);
+            UiKit.Place(UiKit.RootOf(list), UiKit.Middle, new Vector2(Side, 0f), new Vector2(600f, 690f));
+            UiKit.Place(UiKit.Tag(list, "YOUR KEYS", 44f, UiKit.Teal, 2f), UiKit.Top, UiKit.Middle, new Vector2(0f, 6f), new Vector2(360f, 80f));
             for (int i = 0; i < keys.Length; i++)
             {
                 float y = -66f - i * RowHeight;

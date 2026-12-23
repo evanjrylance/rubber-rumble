@@ -24,7 +24,7 @@ namespace Brawler
             if (TouchInput.IsActive) // smaller, between the pause button and the thumb
             {
                 canvas = UiKit.Place(UiKit.Empty("Kill Feed", canvas), UiKit.TopRight, new Vector2(0f, -118f), Vector2.zero);
-                canvas.localScale = Vector3.one * 0.72f;
+                canvas.localScale = Vector3.one * 0.86f;
             }
             for (int i = 0; i < Lines; i++)
             {
@@ -35,7 +35,7 @@ namespace Brawler
                 UiKit.Place(line.Attacker.Rect, UiKit.Left, new Vector2(10f, 0f), new Vector2(52f, 52f));
                 line.Victim = new FaceBadge(root, Color.white) { KnockedOut = true };
                 UiKit.Place(line.Victim.Rect, UiKit.Right, new Vector2(-10f, 0f), new Vector2(52f, 52f));
-                line.Text = UiKit.Paragraph(root, "", 25f, UiKit.Cream, TextAlignmentOptions.Center);
+                line.Text = UiKit.Paragraph(root, "", TouchInput.IsActive ? 32f : 25f, UiKit.Cream, TextAlignmentOptions.Center);
                 line.Motion = UiMotion.On(root);
                 root.gameObject.SetActive(false);
                 lines[i] = line;

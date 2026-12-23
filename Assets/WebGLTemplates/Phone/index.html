@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="data:,">
 <title>{{{ PRODUCT_NAME }}}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -27,6 +28,11 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; o
 <canvas id="unity-canvas" tabindex="-1"></canvas>
 <div id="cover"><b>{{{ PRODUCT_NAME }}}</b><div id="bar"><div id="fill"></div></div><span id="note">Loading...</span></div>
 <div id="turn"><i></i><span>Turn your phone sideways to fight</span></div>
+<script>
+// Unity can pause its code in newer browsers, but then resizing the page raises errors. Without this it uses the older way.
+delete WebAssembly.promising;
+delete WebAssembly.Suspending;
+</script>
 <script src="Build/{{{ LOADER_FILENAME }}}"></script>
 <script>
 {
