@@ -21,7 +21,7 @@
 | | |
 |---|---|
 | ![Rooftop Rumble](Screenshots/2_rooftop.png) | ![Skyline Crane](Screenshots/4_skyline_crane.png) |
-| ![Pause menu](Screenshots/5_pause_menu.png) | ![Results screen](Screenshots/6_results.png) |
+| ![Main menu](Screenshots/1_main_menu.png) | ![Results screen](Screenshots/6_results.png) |
 
 ## Built with
 
